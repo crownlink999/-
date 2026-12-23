@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.tb button{white-space:nowrap;flex:0 0 auto;font-size:13px;padding:7px 11px}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Шкафы и раскрой</title>
@@ -313,26 +313,28 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:60vh;min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button><button data-edit aria-pressed="false">Открывать двери</button></div>
-  <div class="row" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:70vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button><button data-edit aria-pressed="false">Открывать двери</button></div>
+  <div class="row tb"><button data-mv="low">Открыть нижние</button><button data-mv="up">Открыть верхние</button><button data-mv="box">Ящики</button><button data-mv="hide" aria-pressed="false">Скрыть двери</button><button data-mv="hinge">Петли</button></div><div class="row tb" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:70vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){},sync(){}}}
   let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch{host.textContent="Этот браузер не поддерживает 3D.";return{box,size(){},sync(){}}}
   R.setPixelRatio(Math.min(2,devicePixelRatio||1));host.appendChild(R.domElement);
-  const sc=new THREE.Scene();sc.background=new THREE.Color(0xdde3e8);
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xf1ede7);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
   const cam=new THREE.PerspectiveCamera(40,1,50,80000);
-  sc.add(new THREE.HemisphereLight(0xffffff,0x777777,.85));const sun=new THREE.DirectionalLight(0xffffff,.35);sun.position.set(2000,5000,6000);sc.add(sun);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x8a7a68,.72));const sun=new THREE.DirectionalLight(0xfff4e5,.45);sun.position.set(3500,7000,7000);sun.target.position.set(7000,800,0);sc.add(sun,sun.target);
+  sun.castShadow=true;sun.shadow.mapSize.set(4096,2048);Object.assign(sun.shadow.camera,{left:-9500,right:9500,top:6500,bottom:-5000,near:100,far:22000});sun.shadow.normalBias=8;
   const WHITE=0xf4f4f1,WOOD=0xd9b07c,DARK=0xb06a30,GREEN=0x1f6b35,TEAL=0x9fd6c8,WARM=0xe8c25a;
   const mats={},M=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
   const lines=new THREE.LineBasicMaterial({color:0x333333});
   const B=(x,y,z,w,h,d,c,parent=sc)=>{const g=new THREE.BoxGeometry(w,h,d),m=new THREE.Mesh(g,M(c));m.position.set(x+w/2,y+h/2,z+d/2);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),lines));parent.add(m);m.userData={id:parts.length,base:{x,y,z,w,h,d,c},cur:JSON.stringify({x,y,z,w,h,d,c}),sel:false};parts.push(m);return m};
-  const moving=[],parts=[];
+  const moving=[],parts=[],HM=new THREE.MeshLambertMaterial({color:0x8d9399});
   /* открытый корпус: бока, дно, крышка, задняя стенка, полки */
   const body=(x,y,w,h,d,c,sh=0,z=0)=>{B(x,y,z,16,h,d,c);B(x+w-16,y,z,16,h,d,c);B(x+16,y,z,w-32,16,d,c);B(x+16,y+h-16,z,w-32,16,d,c);B(x+16,y+16,z,w-32,h-32,4,c);
     for(let i=1;i<=sh;i++)B(x+16,y+h*i/(sh+1),z+4,w-32,16,d-24,c)};
   const door=(x,y,w,h,z,c,left=true)=>{const p=new THREE.Group();p.position.set(left?x:x+w,y,z);sc.add(p);
     B(left?1.5:-w+1.5,1.5,0,w-3,h-3,18,c,p);B(left?w-45:-w+30,h>1000?900:h/2-60,18,14,Math.min(160,h-20),14,0x555555,p);
-    moving.push({o:p,t:0,v:0,set:v=>p.rotation.y=(left?-1:1)*v*1.75,name:`Дверь ${Math.round(h)} × ${Math.round(w)}`})};
+    const n=h<=900?2:h<=1600?3:h<=2400?4:5;for(let i=0;i<n;i++){const k=new THREE.Mesh(new THREE.BoxGeometry(46,64,14),HM);k.position.set(left?28:-28,110+(h-220)*i/(n-1),-7);p.add(k)}
+    moving.push({door:true,up:y>=1390,o:p,t:0,v:0,set:v=>p.rotation.y=(left?-1:1)*v*1.75,name:`Дверь ${Math.round(h)} × ${Math.round(w)}`})};
   const drawer=(x,y,w,h,d,z,c)=>{const g=new THREE.Group();g.position.set(x,y,z);sc.add(g);
     B(1.5,1.5,0,w-3,h-3,18,c,g);B(w/2-70,h-45,18,140,12,14,0x555555,g);
     B(30,25,-d+60,w-60,6,d-60,WOOD,g);B(30,25,-d+60,16,h-70,d-60,WOOD,g);B(w-46,25,-d+60,16,h-70,d-60,WOOD,g);B(46,25,-d+60,w-92,h-70,16,WOOD,g);
@@ -371,7 +373,9 @@ function make3d(){
     door(a,1398,w,750,350,WHITE,i%2===0);door(a,2148,w,397,350,WHITE,i%2===0);a+=w});
   B(a,0,0,30,2545,900,WOOD);
   const beam=B(K+600,2850,0,420,330,1900,WOOD);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(19000,7000),M(0xb9bfc5));floor.rotation.x=-Math.PI/2;floor.position.set(7200,-2,2000);sc.add(floor);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(19000,7000),M(0xc3a887));floor.rotation.x=-Math.PI/2;floor.position.set(7200,-2,2000);sc.add(floor);
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(19000,4300),M(0xe6e0d6));wall.position.set(7200,2148,-12);sc.add(wall);
+  sc.traverse(o=>{if(o.isMesh){o.castShadow=o!==floor&&o!==wall;o.receiveShadow=true}});
   /* свойства деталей */
   const q=s=>box.querySelector(s),sel=new Set(),hl={},dlg=q("#dlg");let edit=true,multi=false,tab=0;const hist=[],added=[];
   const Mh=c=>hl[c]||(hl[c]=new THREE.MeshLambertMaterial({color:c,emissive:0x1d4f91}));
@@ -444,8 +448,13 @@ function make3d(){
   const fit=i=>{cur=i;const[x0,x1]=views[i];T.set((x0+x1)/2,1400,300);const t=Math.tan(20*Math.PI/180);
     dist=Math.max((x1-x0+300)/2/(t*cam.aspect),3400/2/t)+600;yaw=0;pit=.12;draw()};
   const size=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";const first=!size.done;cam.aspect=w/h;cam.updateProjectionMatrix();if(first){size.done=1;fit(cur)}else draw()};
-  let anim=0;const tick=()=>{let live=false;for(const m of moving){if(Math.abs(m.t-m.v)>.001){m.v+=(m.t-m.v)*.18;live=true}else m.v=m.t;m.set(m.v)}draw();anim=live?requestAnimationFrame(tick):0};
-  const go=()=>{if(!anim)anim=requestAnimationFrame(tick)};
+  let anim=0,last=0;const tick=now=>{const dt=Math.min(50,Math.max(0,now-last));last=now;let live=false;
+    for(const m of moving){if(m.v===m.t)continue;live=true;if(m.wait>0){m.wait-=dt;continue}m.v=m.t>m.v?Math.min(m.t,m.v+dt/900):Math.max(m.t,m.v-dt/900);m.set(m.v*m.v*(3-2*m.v))}
+    draw();anim=live?requestAnimationFrame(tick):0};
+  const go=()=>{if(!anim){last=performance.now();anim=requestAnimationFrame(tick)}};
+  const seen=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+  const openSet=(f,t)=>{let n=0;moving.forEach(m=>{if(f(m)){m.wait=m.t===t?0:Math.min(900,n++*70);m.t=t}});go()};
+  let lastTap=0,hinges=false;
   const P=new Map();let moved=0,pinch=null,pan=false,panMode=false;
   const shift=(dx,dy)=>{const k=dist/host.clientHeight*.73;T.x-=dx*k*Math.cos(yaw);T.z+=dx*k*Math.sin(yaw);T.y+=dy*k};
   host.addEventListener("contextmenu",e=>e.preventDefault());host.addEventListener("mousedown",e=>e.preventDefault());const ray=new THREE.Raycaster();
@@ -457,8 +466,10 @@ function make3d(){
     else if(moved>8){yaw-=dx*.006;pit=Math.max(-.1,Math.min(1.2,pit+dy*.005))}draw()});
   const up=e=>{if(!P.delete(e.pointerId)||e.type!=="pointerup"||e.button!==0||moved>8||P.size)return;const r=host.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
-    const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&h.object.visible);if(!hit)return;
-    if(edit){if(hit.object.userData.base)pick(hit.object);return}
+    const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!hit)return;
+    const dbl=e.timeStamp-lastTap<350;lastTap=e.timeStamp;
+    if(edit&&!dbl){if(hit.object.userData.base)pick(hit.object);return}
+    if(dbl&&edit){dlg.hidden=true;sel.clear();parts.forEach(paint);draw()}
     let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
   host.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(40000,Math.max(800,dist*(e.deltaY>0?1.1:.9)));draw()},{passive:false});
@@ -467,7 +478,11 @@ function make3d(){
     const pb=e.target.closest("[data-pan]");if(pb){panMode=!panMode;pb.setAttribute("aria-pressed",panMode);pb.classList.toggle("pri",panMode)}
     if(e.target.closest("[data-edit]")){edit=!edit;const b=q("[data-edit]");b.setAttribute("aria-pressed",!edit);b.classList.toggle("pri",!edit);dlg.hidden=true;sel.clear();parts.forEach(paint);draw();info.textContent=edit?"Нажмите на деталь: откроются свойства.":"Нажмите на дверь или ящик, чтобы открыть."}
     if(e.target.closest("[data-apply]"))apply(false);if(e.target.closest("[data-reset]"))apply(true);
-    if(all){moving.forEach(m=>m.t=+all.dataset.all);go()}});
+    if(all){moving.forEach(m=>m.wait=0);openSet(()=>true,+all.dataset.all)}
+    const mv=e.target.closest("[data-mv]");if(mv){const k=mv.dataset.mv;
+      if(k==="low")openSet(m=>m.door&&!m.up,1);if(k==="up")openSet(m=>m.door&&m.up,1);if(k==="box")openSet(m=>!m.door,1);
+      if(k==="hide"){const off=mv.getAttribute("aria-pressed")!=="true";moving.forEach(m=>{if(m.door)m.o.visible=!off});mv.setAttribute("aria-pressed",off);mv.classList.toggle("pri",off);draw()}
+      if(k==="hinge"){hinges=!hinges;HM.color.set(hinges?0xe0261b:0x8d9399);HM.emissive.set(hinges?0x661100:0);mv.classList.toggle("pri",hinges);if(hinges)openSet(m=>m.door,1);draw()}}});
   addEventListener("resize",size);
   return{box,size,open:go,sync:()=>{sync();draw()}};
 }
