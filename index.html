@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}@media(max-width:600px){#cv{height:46vh!important;min-height:260px!important}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}.tb{display:flex!important;flex-wrap:wrap;gap:3px;justify-content:center;margin:4px 0}.tb button{width:42px!important;height:42px;flex:0 0 42px;padding:1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden}.tb span{font-size:17px}.tb small{font-size:8px;white-space:nowrap}.stage{position:relative}#cv{height:66vh!important}#mv:not([hidden]){position:absolute;left:4px;right:4px;bottom:4px}#mv .tb{margin:0}#mv .tb button{background:#fffd}#mv .tb button.pri{background:#165d8c}#mv label{font-size:9px;width:56px}#mv select{padding:3px}.mode button{padding:6px 2px;font-size:12px}[data-v]{padding:4px 9px!important;font-size:12px!important;min-height:0!important}@media(max-width:600px){#cv{height:calc(100dvh - 390px)!important;min-height:300px!important}}.full{position:fixed;inset:0;z-index:40;overflow:auto;padding:6px;background:#eef1f4}.full #cv{height:calc(100dvh - 235px)!important;min-height:240px!important}@media(prefers-color-scheme:dark){.full{background:#14181c}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Шкафы и раскрой</title>
@@ -313,7 +313,7 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Свойства</button><button data-mode="move" aria-pressed="false">✋ Двигать детали</button><button data-mode="doors" aria-pressed="false">🚪 Двери</button></div><div id="mv" hidden><div class="row tb"><button data-floor aria-pressed="false">Тащу: по стене</button><label style="margin:0">Шаг, мм<input id="step" type="number" value="10" min="1" style="width:100%"></label><button data-n="x,-1">← Влево</button><button data-n="x,1">Вправо →</button><button data-n="y,1">↑ Вверх</button><button data-n="y,-1">↓ Вниз</button><button data-n="z,-1">Назад</button><button data-n="z,1">Вперёд</button></div></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Свойства</button><button data-mode="move" aria-pressed="false">✋ Двигать детали</button><button data-mode="doors" aria-pressed="false">🚪 Двери</button></div><div id="mv" hidden><div class="row tb"><button data-floor aria-pressed="false">Тащу: по стене</button><label style="margin:0">Шаг, мм<select id="step"><option>1</option><option>10</option><option selected>50</option><option>100</option><option>500</option></select></label><button data-n="x,-1">← Влево</button><button data-n="x,1">Вправо →</button><button data-n="y,1">↑ Вверх</button><button data-n="y,-1">↓ Вниз</button><button data-n="z,-1">Назад</button><button data-n="z,1">Вперёд</button></div></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
   <div class="row tb"><button data-mv="low">Открыть нижние</button><button data-mv="up">Открыть верхние</button><button data-mv="box">Ящики</button><button data-mv="hide" aria-pressed="false">Скрыть двери</button><button data-mv="hinge">Петли</button></div><div class="row tb" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:55vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){},sync(){}}}
@@ -431,7 +431,7 @@ function make3d(){
     const need={};ex.forEach(r=>{const k=r[0]+" / "+r[3]+" мм",o=need[k]||(need[k]=[0,0]);o[0]+=r[1]*r[2]*r[7]/1e6;o[1]+=(r[1]*r[4]+r[2]*r[5])*r[7]/1000});
     sheet("Материалы",[["Материал","Площадь, м²","Кромка, м"],...Object.entries(need).map(([k,o])=>[k,+o[0].toFixed(2),+o[1].toFixed(1)])]);
     XLSX.writeFile(wb,"Отчет_"+proj.title+".xlsx")};
-  const tool=t=>{if(!t)return;if(t==="multi"){multi=!multi;q('[data-t="multi"]').classList.toggle("pri",multi);return}
+  const tool=t=>{if(!t)return;unex();if(t==="rot"){if(!sel.size){info.textContent="Сначала выберите деталь.";return}snap();const all={...S.m3d};sel.forEach(m=>{const v=val(m),id=m.userData.id;if(!v.lock&&m.parent===sc)all[id]={...all[id],w:v.d,d:v.w,x:Math.round(v.x+(v.w-v.d)/2),z:Math.round(v.z+(v.d-v.w)/2)}});S.m3d=all;return done("Повёрнуто на 90°.")}if(t==="multi"){multi=!multi;q('[data-t="multi"]').classList.toggle("pri",multi);return}
     if(t==="close"){dlg.hidden=true;return}if(t==="xls")return report();if(!loaded)return;
     if(t==="undo"){const h=hist.pop();if(h){[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(h);sel.clear();dlg.hidden=true;done("Отменено.")}return}
     if(t==="add"){snap();S.add=[...(S.add||[]),{x:0,y:0,z:700,w:600,h:400,d:16,c:WHITE}];done("Деталь 600×400×16 добавлена слева спереди.");sel.clear();sel.add(added[S.add.length-1]);parts.forEach(paint);draw();return moveMode?undefined:show()}
@@ -441,6 +441,19 @@ function make3d(){
     if(t==="copy"){S.add=[...(S.add||[]),...[...sel].map(m=>{const v=val(m);return{...v,x:v.x+100,z:v.z+100}})];return done("Копия создана рядом.")}
     ids.forEach(i=>{if(t==="del"&&!all[i]?.lock)all[i]={...all[i],del:true};if(t==="reset")delete all[i]});if(t==="reset")matches().forEach(i=>delete S.ovr?.[i]);S.m3d=all;sel.clear();dlg.hidden=true;done()};
   box.addEventListener("click",e=>{const pg=e.target.closest("[data-pg]");if(pg){tab=+pg.dataset.pg;dlg.querySelectorAll("[data-page]").forEach(d=>d.hidden=+d.dataset.page!==tab);dlg.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.pg===tab));return}tool(e.target.closest("[data-t]")?.dataset.t)});
+  /* компактные значки, разнесённый вид, прозрачность, виды */
+  const ico=(i,n)=>`<span>${i}</span><small>${n}</small>`;
+  let ex=null,exLevel=0,xray=false;
+  const unex=()=>{if(!ex)return;ex.forEach(([m,p])=>m.position.copy(p));ex=null;exLevel=0;const b=box.querySelector('[data-x="ex"]');b.classList.remove("pri");draw()};
+  const explode=()=>{const level=(exLevel+1)%3;unex();if(!level){return}
+    sc.updateMatrixWorld(true);const list=(sel.size?[...sel]:parts).filter(m=>seen(m)),zones=new Map(),info3=list.map(m=>{const c=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());const z=sel.size?0:views.slice(1).findIndex(([a,b])=>c.x<=b);if(!zones.has(z))zones.set(z,new THREE.Box3());zones.get(z).expandByPoint(c);return[m,c,z]});
+    ex=info3.map(([m,c,z])=>{const p=m.position.clone(),d=c.clone().sub(zones.get(z).getCenter(new THREE.Vector3()));d.x*=level*.22;d.y*=level*.22;d.z*=level*1.2;m.position.add(local(m,d));return[m,p]});
+    if(level===1){yaw=.75;pit=.42}exLevel=level;const b=box.querySelector('[data-x="ex"]');b.classList.add("pri");info.textContent="Разнесённый вид"+(sel.size?" выбранного":"")+". Нажмите ещё раз: дальше, потом обратно.";draw()};
+  const extra=e=>{const k=e.target.closest("[data-x]")?.dataset.x;if(!k)return;
+    if(k==="ex")return explode();
+    if(k==="full"){const on=box.classList.toggle("full");e.target.closest("[data-x]").classList.toggle("pri",on);size();return}
+    if(k==="xray"){xray=!xray;[...Object.values(mats),...Object.values(hl)].forEach(m=>{m.transparent=xray;m.opacity=xray?.28:1;m.depthWrite=!xray;m.needsUpdate=true});e.target.closest("[data-x]").classList.toggle("pri",xray)}
+    else{[yaw,pit]={front:[0,0],top:[0,1.55],side:[1.45,.1]}[k]}draw()};
   /* камера */
   const views=[[0,a+30],[0,1900],[2350,5300],[X,X+3060],[K,a+30]];
   const T=new THREE.Vector3();let yaw=0,pit=.12,dist=9000,cur=0;
@@ -465,7 +478,7 @@ function make3d(){
   const commit=g=>{if(!loaded||!g.list.length||g.d.length()<.5)return;snap();const all={...S.m3d};g.list.forEach(m=>{const v=val(m),l=local(m,g.d),id=m.userData.id;all[id]={...all[id],x:Math.round(v.x+l.x),y:Math.round(v.y+l.y),z:Math.round(v.z+l.z)}});S.m3d=all;save("settings");sync();draw()};
   /* прилипание к граням соседних деталей, иначе округление до 10 мм */
   const stick=(g,d)=>{for(const a of floorDrag?["x","z"]:["x","y"]){let best=25,out=Math.round(d[a]/10)*10;for(const t of g.edges)for(const te of[t.min[a],t.max[a]])for(const se of[g.box.min[a],g.box.max[a]]){const k=te-se,gap=Math.abs(k-d[a]);if(gap<best){best=gap;out=k}}d[a]=out}return d};
-  const startDrag=e=>{cast(e);const h=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!h||!h.object.userData.base)return;const m=h.object,had=sel.has(m);
+  const startDrag=e=>{unex();cast(e);const h=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!h||!h.object.userData.base)return;const m=h.object,had=sel.has(m);
     if(!had){if(!multi)sel.clear();(groupOf(m)||[m.userData.id]).forEach(i=>parts[i]&&sel.add(parts[i]));parts.forEach(paint);draw()}
     const plane=new THREE.Plane(floorDrag?new THREE.Vector3(0,1,0):new THREE.Vector3(0,0,1));plane.constant=-plane.normal.dot(h.point);
     drag={...begin(),m,had,plane,from:h.point.clone()}};
@@ -491,10 +504,10 @@ function make3d(){
     let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
   host.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(40000,Math.max(800,dist*(e.deltaY>0?1.1:.9)));draw()},{passive:false});
-  const nudge=(a,k)=>{if(!sel.size){info.textContent="Сначала нажмите на деталь.";return}const g=begin(),d=new THREE.Vector3();d[a]=k*(num(q("#step").value)||10);place(g,d);commit(g)};
+  const nudge=(a,k)=>{unex();if(!sel.size){info.textContent="Сначала нажмите на деталь.";return}const g=begin(),d=new THREE.Vector3();d[a]=k*(num(q("#step").value)||10);place(g,d);commit(g)};
   addEventListener("keydown",e=>{const k={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",1],ArrowDown:["y",-1],PageUp:["z",-1],PageDown:["z",1]}[e.key];if(moveMode&&k&&box.isConnected&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();nudge(...k)}});
   box.addEventListener("click",e=>{const nb=e.target.closest("[data-n]");if(nb){const[a,k]=nb.dataset.n.split(",");nudge(a,+k)}
-    const fl=e.target.closest("[data-floor]");if(fl){floorDrag=!floorDrag;fl.textContent=floorDrag?"Тащу: по полу":"Тащу: по стене";fl.classList.toggle("pri",floorDrag)}});
+    const fl=e.target.closest("[data-floor]");if(fl){floorDrag=!floorDrag;fl.innerHTML=ico(floorDrag?"▱":"▯",floorDrag?"по полу":"по стене");fl.classList.toggle("pri",floorDrag)}});
   box.addEventListener("click",e=>{const v=e.target.closest("[data-v]"),all=e.target.closest("[data-all]");
     if(v){fit(+v.dataset.v);box.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b===v))}
     const pb=e.target.closest("[data-pan]");if(pb){panMode=!panMode;pb.setAttribute("aria-pressed",panMode);pb.classList.toggle("pri",panMode)}
@@ -505,6 +518,16 @@ function make3d(){
       if(k==="low")openSet(m=>m.door&&!m.up,1);if(k==="up")openSet(m=>m.door&&m.up,1);if(k==="box")openSet(m=>!m.door,1);
       if(k==="hide"){const off=mv.getAttribute("aria-pressed")!=="true";moving.forEach(m=>{if(m.door)m.o.visible=!off});mv.setAttribute("aria-pressed",off);mv.classList.toggle("pri",off);draw()}
       if(k==="hinge"){hinges=!hinges;HM.color.set(hinges?0xe0261b:0x8d9399);HM.emissive.set(hinges?0x661100:0);mv.classList.toggle("pri",hinges);if(hinges)openSet(m=>m.door,1);draw()}}});
+  box.addEventListener("click",extra);
+  { const $b=s=>box.querySelector(s),bar=document.createElement("div");bar.className="tb";
+    const list=[['[data-all="1"]',"⇱","открыть"],['[data-all="0"]',"⇲","закрыть"],['[data-mv="low"]',"⬓","нижние"],['[data-mv="up"]',"⬒","верхние"],['[data-mv="box"]',"▤","ящики"],['[data-mv="hide"]',"⊘","скрыть"],['[data-mv="hinge"]',"⊶","петли"],
+      ["full","⛶","экран"],["ex","✥","разнести"],["xray","◫","насквозь"],["front","▣","спереди"],["top","⬚","сверху"],["side","◧","сбоку"],["[data-pan]","✋","камера"],
+      ['[data-t="multi"]',"⧉","неск."],['[data-t="group"]',"⛓","группа"],['[data-t="ungroup"]',"✂","разгруп."],['[data-t="props"]',"ⓘ","свойства"],['[data-t="add"]',"＋","деталь"],['[data-t="copy"]',"❐","копия"],["rot","⟳","поворот"],['[data-t="del"]',"🗑","удалить"],['[data-t="undo"]',"↶","отмена"],['[data-t="xls"]',"▦","Excel"]];
+    for(const[k,i,n]of list){let b;if(k[0]==="["){b=$b(k)}else{b=document.createElement("button");if(k==="rot")b.dataset.t=k;else b.dataset.x=k}if(!b)continue;b.innerHTML=ico(i,n);b.title=n;b.classList.remove("pri");bar.appendChild(b)}
+    box.querySelectorAll(".row.tb,.row").forEach(r=>{if(!r.closest("#mv,#dlg,#prop")&&!r.querySelector("button"))r.remove()});
+    const stage=document.createElement("div");stage.className="stage";host.before(stage);stage.append(host,$b("#mv"));stage.after(bar);
+    const ar={"x,-1":["←","влево"],"x,1":["→","вправо"],"y,1":["↑","вверх"],"y,-1":["↓","вниз"],"z,-1":["⇡","назад"],"z,1":["⇣","вперёд"]};
+    box.querySelectorAll("[data-n]").forEach(b=>b.innerHTML=ico(...ar[b.dataset.n]));$b("[data-floor]").innerHTML=ico("▯","по стене") }
   addEventListener("resize",size);
   return{box,size,open:go,sync:()=>{sync();draw()}};
 }
