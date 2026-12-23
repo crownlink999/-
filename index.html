@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}.tb{display:flex!important;flex-wrap:wrap;gap:3px;justify-content:center;margin:4px 0}.tb button{width:42px!important;height:42px;flex:0 0 42px;padding:1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden}.tb span{font-size:17px}.tb small{font-size:8px;white-space:nowrap}.stage{position:relative}#cv{height:66vh!important}#mv:not([hidden]){position:absolute;left:4px;right:4px;bottom:4px}#mv .tb{margin:0}#mv .tb button{background:#fffd}#mv .tb button.pri{background:#165d8c}#mv label{font-size:9px;width:56px}#mv select{padding:3px}.mode button{padding:6px 2px;font-size:12px}[data-v]{padding:4px 9px!important;font-size:12px!important;min-height:0!important}@media(max-width:600px){#cv{height:calc(100dvh - 390px)!important;min-height:300px!important}}.full{position:fixed;inset:0;z-index:40;overflow:auto;padding:6px;background:#eef1f4}.full #cv{height:calc(100dvh - 235px)!important;min-height:240px!important}@media(prefers-color-scheme:dark){.full{background:#14181c}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}.tb{display:flex!important;flex-wrap:wrap;gap:3px;justify-content:center;margin:4px 0}.tb button{width:42px!important;height:42px;flex:0 0 42px;padding:1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden}.tb span{font-size:17px}.tb small{font-size:8px;white-space:nowrap}.stage{position:relative}#cv{height:66vh!important}#mv:not([hidden]){position:absolute;left:4px;right:4px;bottom:4px}#mv .tb{margin:0}#mv .tb button{background:#fffd}#mv .tb button.pri{background:#165d8c}#mv label{font-size:9px;width:56px}#mv select{padding:3px}.mode button{padding:6px 2px;font-size:12px}[data-v]{padding:4px 9px!important;font-size:12px!important;min-height:0!important}@media(max-width:600px){#cv{height:calc(100dvh - 390px)!important;min-height:300px!important}}.fs{position:fixed;inset:0;z-index:40;overflow:auto;padding:6px;background:#eef1f4}.fs #cv{height:calc(100dvh - 235px)!important;min-height:240px!important}@media(prefers-color-scheme:dark){.fs{background:#14181c}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Шкафы и раскрой</title>
@@ -313,7 +313,7 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Свойства</button><button data-mode="move" aria-pressed="false">✋ Двигать детали</button><button data-mode="doors" aria-pressed="false">🚪 Двери</button></div><div id="mv" hidden><div class="row tb"><button data-floor aria-pressed="false">Тащу: по стене</button><label style="margin:0">Шаг, мм<select id="step"><option>1</option><option>10</option><option selected>50</option><option>100</option><option>500</option></select></label><button data-n="x,-1">← Влево</button><button data-n="x,1">Вправо →</button><button data-n="y,1">↑ Вверх</button><button data-n="y,-1">↓ Вниз</button><button data-n="z,-1">Назад</button><button data-n="z,1">Вперёд</button></div></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Свойства</button><button data-mode="move" aria-pressed="false">✋ Двигать детали</button><button data-mode="doors" aria-pressed="false">🚪 Двери</button></div><div id="mv" hidden><div class="row tb"><button data-floor aria-pressed="false">Тащу: по стене</button><label style="margin:0">Шаг, мм<select id="step"><option>1</option><option>10</option><option selected>50</option><option>100</option><option>500</option></select></label><button data-n="x,-1">← Влево</button><button data-n="x,1">Вправо →</button><button data-n="y,1">↑ Вверх</button><button data-n="y,-1">↓ Вниз</button><button data-n="z,-1">Назад</button><button data-n="z,1">Вперёд</button></div></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: свойства. Двойное нажатие: открыть дверь.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
   <div class="row tb"><button data-mv="low">Открыть нижние</button><button data-mv="up">Открыть верхние</button><button data-mv="box">Ящики</button><button data-mv="hide" aria-pressed="false">Скрыть двери</button><button data-mv="hinge">Петли</button></div><div class="row tb" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:55vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){},sync(){}}}
@@ -386,8 +386,14 @@ function make3d(){
     added.forEach((m,i)=>{if(add[i])m.userData.base={...add[i]}});
     parts.forEach(m=>{const v=val(m),gone=added.indexOf(m)>=add.length;const key=JSON.stringify({x:v.x,y:v.y,z:v.z,w:v.w,h:v.h,d:v.d,c:v.c});
     if(key!==m.userData.cur){m.userData.cur=key;m.geometry.dispose();m.geometry=new THREE.BoxGeometry(v.w,v.h,v.d);const e=m.children[0];e.geometry.dispose();e.geometry=new THREE.EdgesGeometry(m.geometry);m.position.set(v.x+v.w/2,v.y+v.h/2,v.z+v.d/2)}paint(m);if(gone&&added.includes(m))m.visible=false})};
-  const snap=()=>hist.push(JSON.stringify([S.m3d||{},S.add||[],S.ovr||{},S.groups||[]]));
-  const done=t=>{save("settings");sync();draw();if(t)info.textContent=t};
+  const state=()=>JSON.stringify([S.m3d||{},S.add||[],S.ovr||{},S.groups||[]]),EMPTY='[{},[],{},[]]',snap=()=>hist.push(state());
+  const mark=()=>{const d=state()!==(S.ver||EMPTY),b=box.querySelector('[data-f="save"]');if(b){b.classList.toggle("pri",d);b.querySelector("small").textContent=d?"сохранить!":"сохранено"}};
+  const load=j=>{[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(j);sel.clear();dlg.hidden=true};
+  const files=e=>{const k=e.target.closest("[data-f]")?.dataset.f;if(!k||!loaded)return;unex();
+    if(k==="save"){S.ver=state();save("settings");info.textContent="Изменения сохранены."}
+    else{const saved=k==="revert";if(!confirm(saved?"Отменить всё после последнего сохранения?":"Вернуть все шкафы и двери в начальный вид? Потом можно нажать «отмена»."))return;snap();load(saved?S.ver||EMPTY:EMPTY);
+      moving.forEach(m=>{m.o.visible=true;m.t=m.v=0;m.set(0)});save("settings");sync();draw();info.textContent=saved?"Вернул сохранённую версию.":"Все шкафы и двери восстановлены. Нажмите «сохранить», если оставить так."}mark()};
+  const done=t=>{save("settings");sync();draw();mark();if(t)info.textContent=t};
   const size2=v=>{const a=[v.w,v.h,v.d].map(Math.round).sort((x,y)=>y-x);return a};
   const matches=()=>{const ds=[...sel].map(m=>size2(val(m))),near=(a,b)=>Math.abs(a-b)<=8;return proj.rows.map((r,i)=>i).filter(i=>{const r=proj.rows[i];return ds.some(([a,b,t])=>t<=25&&(near(r[1],a)&&near(r[3],b)||near(r[1],b)&&near(r[3],a)))})};
   const show=()=>{if(!sel.size){dlg.hidden=true;return}const one=sel.size===1,v=val([...sel][0]),a=size2(v);
@@ -435,7 +441,7 @@ function make3d(){
     if(t==="close"){dlg.hidden=true;return}if(t==="xls")return report();if(!loaded)return;
     if(t==="undo"){const h=hist.pop();if(h){[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(h);sel.clear();dlg.hidden=true;done("Отменено.")}return}
     if(t==="add"){snap();S.add=[...(S.add||[]),{x:0,y:0,z:700,w:600,h:400,d:16,c:WHITE}];done("Деталь 600×400×16 добавлена слева спереди.");sel.clear();sel.add(added[S.add.length-1]);parts.forEach(paint);draw();return moveMode?undefined:show()}
-    if(!sel.size){info.textContent="Сначала выберите деталь.";return}
+    if(!sel.size){info.textContent="Сначала нажмите на деталь в модели, потом эту кнопку.";return}
     if(t==="props")return show();if(t==="ok")return apply();snap();const ids=[...sel].map(m=>m.userData.id),all={...S.m3d};
     if(t==="group"||t==="ungroup"){S.groups=(S.groups||[]).map(g=>g.filter(i=>!ids.includes(i))).filter(g=>g.length>1);if(t==="group"&&ids.length>1)S.groups.push(ids);return done(t==="group"?"Сгруппировано.":"Разгруппировано.")}
     if(t==="copy"){S.add=[...(S.add||[]),...[...sel].map(m=>{const v=val(m);return{...v,x:v.x+100,z:v.z+100}})];return done("Копия создана рядом.")}
@@ -451,7 +457,7 @@ function make3d(){
     if(level===1){yaw=.75;pit=.42}exLevel=level;const b=box.querySelector('[data-x="ex"]');b.classList.add("pri");info.textContent="Разнесённый вид"+(sel.size?" выбранного":"")+". Нажмите ещё раз: дальше, потом обратно.";draw()};
   const extra=e=>{const k=e.target.closest("[data-x]")?.dataset.x;if(!k)return;
     if(k==="ex")return explode();
-    if(k==="full"){const on=box.classList.toggle("full");e.target.closest("[data-x]").classList.toggle("pri",on);size();return}
+    if(k==="full"){const on=box.classList.toggle("fs");e.target.closest("[data-x]").classList.toggle("pri",on);size();return}
     if(k==="xray"){xray=!xray;[...Object.values(mats),...Object.values(hl)].forEach(m=>{m.transparent=xray;m.opacity=xray?.28:1;m.depthWrite=!xray;m.needsUpdate=true});e.target.closest("[data-x]").classList.toggle("pri",xray)}
     else{[yaw,pit]={front:[0,0],top:[0,1.55],side:[1.45,.1]}[k]}draw()};
   /* камера */
@@ -460,7 +466,7 @@ function make3d(){
   const draw=()=>{cam.position.set(T.x+dist*Math.sin(yaw)*Math.cos(pit),T.y+dist*Math.sin(pit),T.z+dist*Math.cos(yaw)*Math.cos(pit));cam.lookAt(T);R.render(sc,cam)};
   const fit=i=>{cur=i;const[x0,x1]=views[i];T.set((x0+x1)/2,1400,300);const t=Math.tan(20*Math.PI/180);
     dist=Math.max((x1-x0+300)/2/(t*cam.aspect),3400/2/t)+600;yaw=0;pit=.12;draw()};
-  const size=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";const first=!size.done;cam.aspect=w/h;cam.updateProjectionMatrix();if(first){size.done=1;fit(cur)}else draw()};
+  const size=()=>{mark();const w=host.clientWidth,h=host.clientHeight;if(!w)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";const first=!size.done;cam.aspect=w/h;cam.updateProjectionMatrix();if(first){size.done=1;fit(cur)}else draw()};
   let anim=0,last=0;const tick=now=>{const dt=Math.min(50,Math.max(0,now-last));last=now;let live=false;
     for(const m of moving){if(m.v===m.t)continue;live=true;if(m.wait>0){m.wait-=dt;continue}m.v=m.t>m.v?Math.min(m.t,m.v+dt/900):Math.max(m.t,m.v-dt/900);m.set(m.v*m.v*(3-2*m.v))}
     draw();anim=live?requestAnimationFrame(tick):0};
@@ -475,7 +481,7 @@ function make3d(){
   const begin=()=>{sc.updateMatrixWorld(true);const list=carried();return{list,pos:list.map(m=>m.position.clone()),box:bounds(list),edges:parts.filter(m=>seen(m)&&!list.includes(m)).map(m=>bounds([m])),d:new THREE.Vector3()}};
   const local=(m,d)=>d.clone().applyQuaternion(m.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   const place=(g,d)=>{g.d.copy(d);g.list.forEach((m,i)=>m.position.copy(g.pos[i]).add(local(m,d)));draw();info.textContent=`Сдвиг, мм: вправо ${Math.round(d.x)}, вверх ${Math.round(d.y)}, вперёд ${Math.round(d.z)}`};
-  const commit=g=>{if(!loaded||!g.list.length||g.d.length()<.5)return;snap();const all={...S.m3d};g.list.forEach(m=>{const v=val(m),l=local(m,g.d),id=m.userData.id;all[id]={...all[id],x:Math.round(v.x+l.x),y:Math.round(v.y+l.y),z:Math.round(v.z+l.z)}});S.m3d=all;save("settings");sync();draw()};
+  const commit=g=>{if(!loaded||!g.list.length||g.d.length()<.5)return;snap();const all={...S.m3d};g.list.forEach(m=>{const v=val(m),l=local(m,g.d),id=m.userData.id;all[id]={...all[id],x:Math.round(v.x+l.x),y:Math.round(v.y+l.y),z:Math.round(v.z+l.z)}});S.m3d=all;save("settings");sync();draw();mark()};
   /* прилипание к граням соседних деталей, иначе округление до 10 мм */
   const stick=(g,d)=>{for(const a of floorDrag?["x","z"]:["x","y"]){let best=25,out=Math.round(d[a]/10)*10;for(const t of g.edges)for(const te of[t.min[a],t.max[a]])for(const se of[g.box.min[a],g.box.max[a]]){const k=te-se,gap=Math.abs(k-d[a]);if(gap<best){best=gap;out=k}}d[a]=out}return d};
   const startDrag=e=>{unex();cast(e);const h=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!h||!h.object.userData.base)return;const m=h.object,had=sel.has(m);
@@ -518,13 +524,15 @@ function make3d(){
       if(k==="low")openSet(m=>m.door&&!m.up,1);if(k==="up")openSet(m=>m.door&&m.up,1);if(k==="box")openSet(m=>!m.door,1);
       if(k==="hide"){const off=mv.getAttribute("aria-pressed")!=="true";moving.forEach(m=>{if(m.door)m.o.visible=!off});mv.setAttribute("aria-pressed",off);mv.classList.toggle("pri",off);draw()}
       if(k==="hinge"){hinges=!hinges;HM.color.set(hinges?0xe0261b:0x8d9399);HM.emissive.set(hinges?0x661100:0);mv.classList.toggle("pri",hinges);if(hinges)openSet(m=>m.door,1);draw()}}});
-  box.addEventListener("click",extra);
+  box.addEventListener("click",extra);box.addEventListener("click",files);
   { const $b=s=>box.querySelector(s),bar=document.createElement("div");bar.className="tb";
     const list=[['[data-all="1"]',"⇱","открыть"],['[data-all="0"]',"⇲","закрыть"],['[data-mv="low"]',"⬓","нижние"],['[data-mv="up"]',"⬒","верхние"],['[data-mv="box"]',"▤","ящики"],['[data-mv="hide"]',"⊘","скрыть"],['[data-mv="hinge"]',"⊶","петли"],
       ["full","⛶","экран"],["ex","✥","разнести"],["xray","◫","насквозь"],["front","▣","спереди"],["top","⬚","сверху"],["side","◧","сбоку"],["[data-pan]","✋","камера"],
       ['[data-t="multi"]',"⧉","неск."],['[data-t="group"]',"⛓","группа"],['[data-t="ungroup"]',"✂","разгруп."],['[data-t="props"]',"ⓘ","свойства"],['[data-t="add"]',"＋","деталь"],['[data-t="copy"]',"❐","копия"],["rot","⟳","поворот"],['[data-t="del"]',"🗑","удалить"],['[data-t="undo"]',"↶","отмена"],['[data-t="xls"]',"▦","Excel"]];
     for(const[k,i,n]of list){let b;if(k[0]==="["){b=$b(k)}else{b=document.createElement("button");if(k==="rot")b.dataset.t=k;else b.dataset.x=k}if(!b)continue;b.innerHTML=ico(i,n);b.title=n;b.classList.remove("pri");bar.appendChild(b)}
     box.querySelectorAll(".row.tb,.row").forEach(r=>{if(!r.closest("#mv,#dlg,#prop")&&!r.querySelector("button"))r.remove()});
+    const fb=document.createElement("div");fb.className="tb";fb.innerHTML=[["save","💾","сохранено"],["revert","⎌","не сохр."],["reset","⟲","всё заново"]].map(([k,i,n])=>`<button data-f="${k}">${ico(i,n)}</button>`).join("");bar.prepend(...fb.children);
+    const inf=$b("#info");host.before(inf);inf.style.margin="2px 0";
     const stage=document.createElement("div");stage.className="stage";host.before(stage);stage.append(host,$b("#mv"));stage.after(bar);
     const ar={"x,-1":["←","влево"],"x,1":["→","вправо"],"y,1":["↑","вверх"],"y,-1":["↓","вниз"],"z,-1":["⇡","назад"],"z,1":["⇣","вперёд"]};
     box.querySelectorAll("[data-n]").forEach(b=>b.innerHTML=ico(...ar[b.dataset.n]));$b("[data-floor]").innerHTML=ico("▯","по стене") }
