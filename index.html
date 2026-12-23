@@ -184,8 +184,9 @@ function save(id){stopCut();cut={};
     catch{say("Не сохранилось в облако, копия есть на этом устройстве.")}})},600);
 }
 const pq=i=>S.qty?.[i]??proj.rows[i][6];
-function total(){projMats(proj.rows,S);const parts=[],hw={},warn=[];
-  if(S.useProj!==false)proj.rows.forEach((r,i)=>{const q=pq(i);if(q<=0)return;const[name,l,el,w,ew,t]=r,m=matKey(r),M=S.mats[m];
+const rowAt=(r,i)=>{const o=S.ovr?.[i];return o?[r[0],r[1],o.el??r[2],r[3],o.ew??r[4],o.t??r[5],r[6],o.c??r[7]]:r};
+function total(){const rows=proj.rows.map(rowAt);projMats(rows,S);const parts=[],hw={},warn=[];
+  if(S.useProj!==false)rows.forEach((r,i)=>{const q=pq(i);if(q<=0)return;const[name,l,el,w,ew,t]=r,m=matKey(r),M=S.mats[m];
     parts.push({name,m,l,w,cl:l,cw:w,q,el,ew,et:t>=18?S.eThick:S.eThin,cab:"проект",i});
     const a=M.L-2*S.trim,b=M.W-2*S.trim;if(!M.off&&!((l<=a&&w<=b)||(!M.grain&&w<=a&&l<=b)))warn.push(name+" "+l+"×"+w+" не помещается на лист "+M.n)});
   for(const[,c]of list()){const r=build(c,S);r.parts.forEach(p=>parts.push({...p,cab:c.name}));
@@ -299,7 +300,7 @@ async function loadXl(file){const msg=t=>{const m=$("#xlmsg");if(m)m.textContent
   try{const wb=XLSX.read(await file.arrayBuffer()),ws=wb.Sheets["Общий"]||wb.Sheets[wb.SheetNames[0]];
     const rows=parseReport(XLSX.utils.sheet_to_json(ws,{header:1,range:"A1:K3000"}));
     if(!rows.length){msg("Деталей не нашлось. Нужен отчёт «Просто» с листом «Общий».");return}
-    proj={title:file.name.replace(/\.xlsx?$/i,""),rows};S.qty={};S.useProj=true;save("project");save("settings");render()}
+    proj={title:file.name.replace(/\.xlsx?$/i,""),rows};S.qty={};S.ovr={};S.useProj=true;save("project");save("settings");render()}
   catch{msg("Файл не прочитался. Проверьте, что это Excel из «Просто».")}}
 function refreshSum(){const T=total();let sum=0;document.querySelectorAll("[data-price]").forEach(i=>{const q=num(i.closest("tr").children[1].textContent.replace(/[^\d]/g,""));sum+=q*num(i.value)});
   for(const k in cut)sum+=cut[k].sheets.length*num(S.mats[k].price);const s=$("#sum");if(s)s.textContent=Math.round(sum).toLocaleString("ru-RU")+" ₸"}
@@ -311,7 +312,7 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:60vh;min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на дверь или ящик, чтобы открыть. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:60vh;min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на дверь или ящик, чтобы открыть. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button><button data-sel aria-pressed="false">Выбрать</button></div><div class="card" id="pw" hidden></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){}}}
   let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch{host.textContent="Этот браузер не поддерживает 3D.";return{box,size(){}}}
@@ -322,7 +323,7 @@ function make3d(){
   const WHITE=0xf4f4f1,WOOD=0xd9b07c,DARK=0xb06a30,GREEN=0x1f6b35,TEAL=0x9fd6c8,WARM=0xe8c25a;
   const mats={},M=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
   const lines=new THREE.LineBasicMaterial({color:0x333333});
-  const B=(x,y,z,w,h,d,c,parent=sc)=>{const g=new THREE.BoxGeometry(w,h,d),m=new THREE.Mesh(g,M(c));m.position.set(x+w/2,y+h/2,z+d/2);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),lines));parent.add(m);return m};
+  const parts=[];const B=(x,y,z,w,h,d,c,parent=sc)=>{const g=new THREE.BoxGeometry(w,h,d),m=new THREE.Mesh(g,M(c));m.position.set(x+w/2,y+h/2,z+d/2);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),lines));parent.add(m);m.userData={k:parts.length,p:m.position.clone(),c};parts.push(m);return m};
   const moving=[];
   /* открытый корпус: бока, дно, крышка, задняя стенка, полки */
   const body=(x,y,w,h,d,c,sh=0,z=0)=>{B(x,y,z,16,h,d,c);B(x+w-16,y,z,16,h,d,c);B(x+16,y,z,w-32,16,d,c);B(x+16,y+h-16,z,w-32,16,d,c);B(x+16,y+16,z,w-32,h-32,4,c);
@@ -375,7 +376,42 @@ function make3d(){
   const draw=()=>{cam.position.set(T.x+dist*Math.sin(yaw)*Math.cos(pit),T.y+dist*Math.sin(pit),T.z+dist*Math.cos(yaw)*Math.cos(pit));cam.lookAt(T);R.render(sc,cam)};
   const fit=i=>{cur=i;const[x0,x1]=views[i];T.set((x0+x1)/2,1400,300);const t=Math.tan(20*Math.PI/180);
     dist=Math.max((x1-x0+300)/2/(t*cam.aspect),3400/2/t)+600;yaw=0;pit=.12;draw()};
-  const size=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";const first=!size.done;cam.aspect=w/h;cam.updateProjectionMatrix();if(first){size.done=1;fit(cur)}else draw()};
+  let selMode=false,rowsHit=[];const sel=new Set(),pw=box.querySelector("#pw");
+  const CL={"001":[WHITE,"001 белый",16],"007":[WOOD,"007 Бунратти",16],"458":[0xe9e2d0,"458",16],"005":[0xc9a77a,"005 ДВП",3]};
+  const dims=m=>{const g=m.geometry.parameters;return[g.width*m.scale.x,g.height*m.scale.y,g.depth*m.scale.z].map(Math.round)};
+  const paint=()=>{for(const m of parts){const o=S.ov3?.[m.userData.k]||{},g=m.geometry.parameters,u=m.userData;
+      [["x","width",0],["y","height",1],["z","depth",2]].forEach(([a,n,j])=>{const v=o.d?.[j]||g[n];m.scale[a]=v/g[n];m.position[a]=u.p[a]+(v-g[n])/2});
+      let mt=M(o.col??u.c);if(sel.has(m)){mt=mt.clone();mt.emissive.set(0x1d4ed8)}m.material=mt}draw()};
+  const panel=()=>{pw.hidden=!sel.size;if(!sel.size)return;const a=[...sel],one=a.length===1?dims(a[0]):null;
+    const ds=a.map(m=>dims(m).sort((x,y)=>y-x)),near=(x,y)=>Math.abs(x-y)<=8;
+    rowsHit=proj.rows.map((r,i)=>i).filter(i=>{const r=proj.rows[i];return ds.some(([x,y,t])=>t<=25&&((near(r[1],x)&&near(r[3],y))||(near(r[1],y)&&near(r[3],x))))});
+    const opt=t=>`<option value="">не менять</option>`+t;
+    const edge=(id,n)=>`<label>${n}<select id="${id}">${opt([0,1,2].map(v=>`<option value="${v}">${v} стор.</option>`).join(""))}</select></label>`;
+    pw.innerHTML=`<b>Свойства: выбрано ${a.length}</b>
+    <div class="row"><button data-p="group">Сгруппировать</button><button data-p="ungroup">Разгруппировать</button><button data-p="same">Все такого цвета</button><button data-p="none">Снять выбор</button></div>
+    <label>Материал<select id="pm">${opt(Object.entries(CL).map(([k,v])=>`<option value="${k}">${v[1]}</option>`).join("")+`<option value="x">свой цвет</option>`)}</select></label>
+    <label>Свой цвет<input type="color" id="pc" value="#8a8a8a"></label>
+    ${["Ширина","Высота","Глубина"].map((n,j)=>`<label>${n}, мм (3D)<input type="number" id="pd${j}" min="1" placeholder="${one?one[j]:"разные"}"></label>`).join("")}
+    ${edge("pel","Кромка: длинные стороны")}${edge("pew","Кромка: короткие стороны")}
+    <p class="sub">Строки Excel с такими размерами (материал и кромка пойдут в раскрой). Снимите лишние:</p>
+    ${rowsHit.map(i=>{const r=rowAt(proj.rows[i],i);return`<label class="check full"><input type="checkbox" data-r="${i}" checked>${esc(r[0])}: ${r[1]}×${r[3]}×${r[5]}, ${pq(i)} шт, цв. ${esc(r[7])}, кромка ${r[2]}/${r[4]}</label>`}).join("")||`<p class="sub">Совпадений нет, изменится только 3D.</p>`}
+    <div class="row"><button class="pri" data-p="ok">Применить</button><button data-p="reset">Вернуть как было</button></div>`};
+  const pick=m=>{const g=(S.groups||[]).find(g=>g.includes(m.userData.k)),all=g?g.map(k=>parts[k]):[m],on=!sel.has(m);
+    all.forEach(x=>on?sel.add(x):sel.delete(x));paint();panel()};
+  box.addEventListener("click",e=>{const t=e.target.closest("[data-sel]");if(t){selMode=!selMode;t.setAttribute("aria-pressed",selMode);t.classList.toggle("pri",selMode);info.textContent=selMode?"Нажимайте на детали, чтобы выбрать несколько.":"Нажмите на дверь или ящик, чтобы открыть.";return}
+    const act=e.target.closest("[data-p]")?.dataset.p;if(!act)return;const a=[...sel],ks=a.map(m=>m.userData.k),v=id=>pw.querySelector("#"+id).value;
+    if(act==="none")sel.clear();
+    else if(act==="same"){const cs=new Set(a.map(m=>m.material.color.getHex()));parts.forEach(m=>{if(cs.has(M(S.ov3?.[m.userData.k]?.col??m.userData.c).color.getHex()))sel.add(m)})}
+    else{if(!loaded)return;S.ov3=S.ov3||{};S.ovr=S.ovr||{};S.groups=(S.groups||[]).map(g=>act==="group"||act==="ungroup"?g.filter(k=>!ks.includes(k)):g).filter(g=>g.length>1);
+      if(act==="group"&&ks.length>1)S.groups.push(ks);
+      const rs=[...pw.querySelectorAll("[data-r]:checked")].map(x=>+x.dataset.r);
+      if(act==="reset"){ks.forEach(k=>delete S.ov3[k]);rs.forEach(i=>delete S.ovr[i])}
+      if(act==="ok"){const c=v("pm"),col=c==="x"?parseInt(v("pc").slice(1),16):CL[c]?.[0];
+        a.forEach(m=>{const o=S.ov3[m.userData.k]||{};if(col!==undefined)o.col=col;const d=dims(m);let ch=false;[0,1,2].forEach(j=>{const n=+v("pd"+j);if(n>0){d[j]=n;ch=true}});if(ch)o.d=d;S.ov3[m.userData.k]=o});
+        rs.forEach(i=>{const o=S.ovr[i]||{};if(CL[c]){o.c=c;o.t=CL[c][2]}if(v("pel"))o.el=+v("pel");if(v("pew"))o.ew=+v("pew");S.ovr[i]=o})}
+      save("settings");info.textContent="Готово. Проверьте вкладки «Детали» и «Раскрой»."}
+    paint();panel()});
+  const size=()=>{paint();const w=host.clientWidth,h=host.clientHeight;if(!w)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";const first=!size.done;cam.aspect=w/h;cam.updateProjectionMatrix();if(first){size.done=1;fit(cur)}else draw()};
   let anim=0;const tick=()=>{let live=false;for(const m of moving){if(Math.abs(m.t-m.v)>.001){m.v+=(m.t-m.v)*.18;live=true}else m.v=m.t;m.set(m.v)}draw();anim=live?requestAnimationFrame(tick):0};
   const go=()=>{if(!anim)anim=requestAnimationFrame(tick)};
   const P=new Map();let moved=0,pinch=null,pan=false,panMode=false;
@@ -390,6 +426,7 @@ function make3d(){
   const up=e=>{if(!P.delete(e.pointerId)||e.type!=="pointerup"||e.button!==0||moved>8||P.size)return;const r=host.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
     const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh);if(!hit)return;
+    if(selMode||e.ctrlKey){if(hit.object.userData.p)pick(hit.object);return}
     let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
   host.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(40000,Math.max(800,dist*(e.deltaY>0?1.1:.9)));draw()},{passive:false});
@@ -401,7 +438,7 @@ function make3d(){
   return{box,size,open:go};
 }
 /* Firebase: вставьте сюда свой firebaseConfig */
-const FIREBASE=null;
+const FIREBASE={apiKey:"AIzaSyAP6mch5Pynl-0XJodzrl3ZdXdanW4g-fQ",authDomain:"mebel-42447.firebaseapp.com",projectId:"mebel-42447",storageBucket:"mebel-42447.firebasestorage.app",messagingSenderId:"424397648932",appId:"1:424397648932:web:07e56ffe0b3813c58254b1"};
 async function fbStart(){
   if(!FIREBASE)return;
   try{if(!window.firebase)for(const n of ["app","auth","firestore"])await new Promise((ok,no)=>{const s=document.createElement("script");s.src=`https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
