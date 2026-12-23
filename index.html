@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.tb button{white-space:nowrap;flex:0 0 auto;font-size:13px;padding:7px 11px}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}@media(max-width:600px){#cv{height:46vh!important;min-height:260px!important}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Шкафы и раскрой</title>
@@ -313,8 +313,8 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button><button data-edit aria-pressed="false">Открывать двери</button></div>
-  <div class="row tb"><button data-mv="low">Открыть нижние</button><button data-mv="up">Открыть верхние</button><button data-mv="box">Ящики</button><button data-mv="hide" aria-pressed="false">Скрыть двери</button><button data-mv="hinge">Петли</button></div><div class="row tb" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:70vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Нажатие: свойства</button><button data-mode="doors" aria-pressed="false">🚪 Нажатие: открыть дверь</button></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
+  <div class="row tb"><button data-mv="low">Открыть нижние</button><button data-mv="up">Открыть верхние</button><button data-mv="box">Ящики</button><button data-mv="hide" aria-pressed="false">Скрыть двери</button><button data-mv="hinge">Петли</button></div><div class="row tb" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:55vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){},sync(){}}}
   let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch{host.textContent="Этот браузер не поддерживает 3D.";return{box,size(){},sync(){}}}
@@ -454,7 +454,7 @@ function make3d(){
   const go=()=>{if(!anim){last=performance.now();anim=requestAnimationFrame(tick)}};
   const seen=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
   const openSet=(f,t)=>{let n=0;moving.forEach(m=>{if(f(m)){m.wait=m.t===t?0:Math.min(900,n++*70);m.t=t}});go()};
-  let lastTap=0,hinges=false;
+  let lastTap=0,hinges=false,tapTimer=0;
   const P=new Map();let moved=0,pinch=null,pan=false,panMode=false;
   const shift=(dx,dy)=>{const k=dist/host.clientHeight*.73;T.x-=dx*k*Math.cos(yaw);T.z+=dx*k*Math.sin(yaw);T.y+=dy*k};
   host.addEventListener("contextmenu",e=>e.preventDefault());host.addEventListener("mousedown",e=>e.preventDefault());const ray=new THREE.Raycaster();
@@ -468,7 +468,8 @@ function make3d(){
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
     const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!hit)return;
     const dbl=e.timeStamp-lastTap<350;lastTap=e.timeStamp;
-    if(edit&&!dbl){if(hit.object.userData.base)pick(hit.object);return}
+    if(edit&&!dbl){if(hit.object.userData.base){if(multi)pick(hit.object);else tapTimer=setTimeout(()=>pick(hit.object),320)}return}
+    clearTimeout(tapTimer);
     if(dbl&&edit){dlg.hidden=true;sel.clear();parts.forEach(paint);draw()}
     let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
@@ -476,7 +477,7 @@ function make3d(){
   box.addEventListener("click",e=>{const v=e.target.closest("[data-v]"),all=e.target.closest("[data-all]");
     if(v){fit(+v.dataset.v);box.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b===v))}
     const pb=e.target.closest("[data-pan]");if(pb){panMode=!panMode;pb.setAttribute("aria-pressed",panMode);pb.classList.toggle("pri",panMode)}
-    if(e.target.closest("[data-edit]")){edit=!edit;const b=q("[data-edit]");b.setAttribute("aria-pressed",!edit);b.classList.toggle("pri",!edit);dlg.hidden=true;sel.clear();parts.forEach(paint);draw();info.textContent=edit?"Нажмите на деталь: откроются свойства.":"Нажмите на дверь или ящик, чтобы открыть."}
+    const md=e.target.closest("[data-mode]");if(md){edit=md.dataset.mode==="props";box.querySelectorAll("[data-mode]").forEach(b=>{b.classList.toggle("pri",b===md);b.setAttribute("aria-pressed",b===md)});clearTimeout(tapTimer);dlg.hidden=true;sel.clear();parts.forEach(paint);draw();info.textContent=edit?"Нажмите на деталь: откроются свойства.":"Нажмите на дверь или ящик: откроется или закроется."}
     if(e.target.closest("[data-apply]"))apply(false);if(e.target.closest("[data-reset]"))apply(true);
     if(all){moving.forEach(m=>m.wait=0);openSet(()=>true,+all.dataset.all)}
     const mv=e.target.closest("[data-mv]");if(mv){const k=mv.dataset.mv;
