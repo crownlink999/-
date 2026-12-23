@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Шкафы и раскрой</title>
@@ -184,8 +185,9 @@ function save(id){stopCut();cut={};
     catch{say("Не сохранилось в облако, копия есть на этом устройстве.")}})},600);
 }
 const pq=i=>S.qty?.[i]??proj.rows[i][6];
-function total(){projMats(proj.rows,S);const parts=[],hw={},warn=[];
-  if(S.useProj!==false)proj.rows.forEach((r,i)=>{const q=pq(i);if(q<=0)return;const[name,l,el,w,ew,t]=r,m=matKey(r),M=S.mats[m];
+const rowAt=(r,i)=>{const o=S.ovr?.[i];return o?[r[0],r[1],o.el??r[2],r[3],o.ew??r[4],o.t??r[5],r[6],o.c??r[7]]:r};
+function total(){const rows=proj.rows.map(rowAt);projMats(rows,S);const parts=[],hw={},warn=[];
+  if(S.useProj!==false)rows.forEach((r,i)=>{const q=pq(i);if(q<=0)return;const[name,l,el,w,ew,t]=r,m=matKey(r),M=S.mats[m];
     parts.push({name,m,l,w,cl:l,cw:w,q,el,ew,et:t>=18?S.eThick:S.eThin,cab:"проект",i});
     const a=M.L-2*S.trim,b=M.W-2*S.trim;if(!M.off&&!((l<=a&&w<=b)||(!M.grain&&w<=a&&l<=b)))warn.push(name+" "+l+"×"+w+" не помещается на лист "+M.n)});
   for(const[,c]of list()){const r=build(c,S);r.parts.forEach(p=>parts.push({...p,cab:c.name}));
@@ -299,7 +301,7 @@ async function loadXl(file){const msg=t=>{const m=$("#xlmsg");if(m)m.textContent
   try{const wb=XLSX.read(await file.arrayBuffer()),ws=wb.Sheets["Общий"]||wb.Sheets[wb.SheetNames[0]];
     const rows=parseReport(XLSX.utils.sheet_to_json(ws,{header:1,range:"A1:K3000"}));
     if(!rows.length){msg("Деталей не нашлось. Нужен отчёт «Просто» с листом «Общий».");return}
-    proj={title:file.name.replace(/\.xlsx?$/i,""),rows};S.qty={};S.useProj=true;save("project");save("settings");render()}
+    proj={title:file.name.replace(/\.xlsx?$/i,""),rows};S.qty={};S.ovr={};S.useProj=true;save("project");save("settings");render()}
   catch{msg("Файл не прочитался. Проверьте, что это Excel из «Просто».")}}
 function refreshSum(){const T=total();let sum=0;document.querySelectorAll("[data-price]").forEach(i=>{const q=num(i.closest("tr").children[1].textContent.replace(/[^\d]/g,""));sum+=q*num(i.value)});
   for(const k in cut)sum+=cut[k].sheets.length*num(S.mats[k].price);const s=$("#sum");if(s)s.textContent=Math.round(sum).toLocaleString("ru-RU")+" ₸"}
@@ -311,12 +313,8 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:60vh;min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на дверь или ящик, чтобы открыть. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button><button data-edit aria-pressed="false">Свойства</button></div>
-  <div id="prop" class="card" hidden style="margin-top:10px"><label class="check"><input type="checkbox" id="multi">Выбирать несколько деталей</label><p id="pinfo" style="margin:8px 0">Нажмите на деталь в модели.</p>
-  <div class="grid g3"><label class="full">Цвет и материал<select id="pc"></select></label>
-  <label>Ширина<input id="pw" type="number" inputmode="numeric"></label><label>Высота<input id="ph" type="number" inputmode="numeric"></label><label>Глубина<input id="pd" type="number" inputmode="numeric"></label>
-  <label>Вправо на<input id="px" type="number" value="0"></label><label>Вверх на<input id="py" type="number" value="0"></label><label>Вперёд на<input id="pz" type="number" value="0"></label></div>
-  <div class="row"><button class="pri" data-apply>Применить</button><button data-reset>Вернуть как было</button></div><p class="sub" style="margin:8px 0 0">Здесь меняется только 3D-модель. Список деталей и раскрой берутся из Excel.</p></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:60vh;min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button><button data-edit aria-pressed="false">Открывать двери</button></div>
+  <div class="row" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:70vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){},sync(){}}}
   let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch{host.textContent="Этот браузер не поддерживает 3D.";return{box,size(){},sync(){}}}
@@ -375,26 +373,70 @@ function make3d(){
   const beam=B(K+600,2850,0,420,330,1900,WOOD);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(19000,7000),M(0xb9bfc5));floor.rotation.x=-Math.PI/2;floor.position.set(7200,-2,2000);sc.add(floor);
   /* свойства деталей */
-  const q=s=>box.querySelector(s),sel=new Set(),hl={};let edit=false;
+  const q=s=>box.querySelector(s),sel=new Set(),hl={},dlg=q("#dlg");let edit=true,multi=false,tab=0;const hist=[],added=[];
   const Mh=c=>hl[c]||(hl[c]=new THREE.MeshLambertMaterial({color:c,emissive:0x1d4f91}));
-  q("#pc").innerHTML=[["","не менять"],[WHITE,"Белый ЛДСП"],[DARK,"ЛДСП Бунратти"],[WOOD,"Светлое дерево"],[GREEN,"Зелёный фасад"],[TEAL,"Бирюзовый фасад"],[0xbfc3c7,"Серый МДФ"],[0x3a3d42,"Графит МДФ"]].map(([v,n])=>`<option value="${v}">${n}</option>`).join("");
-  const val=m=>({...m.userData.base,...(S.m3d||{})[m.userData.id]});
-  const paint=m=>{const v=val(m);m.material=sel.has(m)?Mh(v.c):M(v.c)};
-  const sync=()=>{for(const m of parts){const v=val(m),key=JSON.stringify({x:v.x,y:v.y,z:v.z,w:v.w,h:v.h,d:v.d,c:v.c});
-    if(key!==m.userData.cur){m.userData.cur=key;m.geometry.dispose();m.geometry=new THREE.BoxGeometry(v.w,v.h,v.d);const e=m.children[0];e.geometry.dispose();e.geometry=new THREE.EdgesGeometry(m.geometry);m.position.set(v.x+v.w/2,v.y+v.h/2,v.z+v.d/2)}paint(m)}};
-  const show=()=>{const one=sel.size===1?val([...sel][0]):null;
-    for(const[id,k]of[["#pw","w"],["#ph","h"],["#pd","d"]]){q(id).value=one?one[k]:"";q(id).disabled=!one}
-    ["#px","#py","#pz"].forEach(i=>q(i).value=0);q("#pc").value="";
-    q("#pinfo").textContent=!sel.size?"Нажмите на деталь в модели.":one?`Деталь ${one.w} × ${one.h} × ${one.d} мм`:`Выбрано деталей: ${sel.size}. Цвет и сдвиг применятся ко всем.`};
-  const pick=m=>{const had=sel.has(m);if(!q("#multi").checked){const old=[...sel];sel.clear();old.forEach(paint)}
-    if(had&&q("#multi").checked)sel.delete(m);else sel.add(m);paint(m);show();draw()};
-  const apply=reset=>{if(!sel.size||!loaded)return;const all={...S.m3d};
-    for(const m of sel){const id=m.userData.id;if(reset){delete all[id];continue}
-      const v=val(m),o={...all[id]};if(q("#pc").value!=="")o.c=+q("#pc").value;
-      for(const[i,k]of[["#px","x"],["#py","y"],["#pz","z"]])if(num(q(i).value))o[k]=v[k]+num(q(i).value);
-      if(sel.size===1)for(const[i,k]of[["#pw","w"],["#ph","h"],["#pd","d"]]){const n=num(q(i).value);if(n>0&&n<=20000&&n!==v[k])o[k]=n}
-      if(Object.keys(o).length)all[id]=o}
-    S.m3d=all;save("settings");sync();show();draw()};
+  const CL={"":[null,"не менять"],"001":[WHITE,"001 ЛДСП белый",16],"007":[DARK,"007 ЛДСП Бунратти",16],"458":[0xe9e2d0,"458",16],"005":[0xc9a77a,"005 ДВП",3],wood:[WOOD,"Светлое дерево"],green:[GREEN,"Зелёный"],teal:[TEAL,"Бирюзовый"],gray:[0xbfc3c7,"Серый МДФ"],dark:[0x3a3d42,"Графит МДФ"]};
+  const val=m=>({name:"Деталь "+(m.userData.id+1),el:0,ew:0,rep:true,...m.userData.base,...(S.m3d||{})[m.userData.id]});
+  const paint=m=>{const v=val(m);m.visible=!v.del;m.material=sel.has(m)?Mh(v.c):M(v.c)};
+  const sync=()=>{const add=S.add||[];while(added.length<add.length){const a=add[added.length];added.push(B(a.x,a.y,a.z,a.w,a.h,a.d,a.c))}
+    added.forEach((m,i)=>{if(add[i])m.userData.base={...add[i]}});
+    parts.forEach(m=>{const v=val(m),gone=added.indexOf(m)>=add.length;const key=JSON.stringify({x:v.x,y:v.y,z:v.z,w:v.w,h:v.h,d:v.d,c:v.c});
+    if(key!==m.userData.cur){m.userData.cur=key;m.geometry.dispose();m.geometry=new THREE.BoxGeometry(v.w,v.h,v.d);const e=m.children[0];e.geometry.dispose();e.geometry=new THREE.EdgesGeometry(m.geometry);m.position.set(v.x+v.w/2,v.y+v.h/2,v.z+v.d/2)}paint(m);if(gone&&added.includes(m))m.visible=false})};
+  const snap=()=>hist.push(JSON.stringify([S.m3d||{},S.add||[],S.ovr||{},S.groups||[]]));
+  const done=t=>{save("settings");sync();draw();if(t)info.textContent=t};
+  const size2=v=>{const a=[v.w,v.h,v.d].map(Math.round).sort((x,y)=>y-x);return a};
+  const matches=()=>{const ds=[...sel].map(m=>size2(val(m))),near=(a,b)=>Math.abs(a-b)<=8;return proj.rows.map((r,i)=>i).filter(i=>{const r=proj.rows[i];return ds.some(([a,b,t])=>t<=25&&(near(r[1],a)&&near(r[3],b)||near(r[1],b)&&near(r[3],a)))})};
+  const show=()=>{if(!sel.size){dlg.hidden=true;return}const one=sel.size===1,v=val([...sel][0]),a=size2(v);
+    const num3=(id,n,x)=>`<label>${n}<input type="number" id="${id}" value="${x}" data-old="${x}"></label>`;
+    const sl=(id,n,cur)=>`<label>${n}<select id="${id}" data-old="${cur}">${[0,1,2].map(k=>`<option ${k==cur?"selected":""}>${k}</option>`).join("")}</select></label>`;
+    const chk=(id,n,on)=>`<label class="check full"><input type="checkbox" id="${id}" data-old="${on}" ${on?"checked":""}>${n}</label>`;
+    const pages=[
+      `<label class="full">Наименование<input id="f_name" value="${esc(one?v.name:"")}" data-old="${esc(one?v.name:"")}"></label>`+chk("f_lock","Заблокировать",!!v.lock),
+      num3("f_x","Слева, мм",one?v.x:0)+num3("f_y","Снизу, мм",one?v.y:0)+num3("f_z","Сзади, мм",one?v.z:0)+(one?"":`<p class="sub full">Для нескольких: на сколько сдвинуть.</p>`),
+      num3("f_w","Ширина",one?v.w:"")+num3("f_h","Высота",one?v.h:"")+num3("f_d","Глубина",one?v.d:""),
+      `<label class="full">Материал<select id="f_mat" data-old="">${Object.entries(CL).map(([k,c])=>`<option value="${k}">${c[1]}</option>`).join("")}</select></label>`,
+      sl("f_el",`Кромка × ${a[0]}`,v.el)+sl("f_ew",`Кромка × ${a[1]}`,v.ew)+chk("f_rep","Включать в список деталей",v.rep)];
+    const rows=matches();
+    dlg.innerHTML=`<div class="row" style="justify-content:space-between"><b>Свойства${one?"":": "+sel.size+" дет."}</b><button data-t="close" aria-label="Закрыть">✕</button></div>
+    <div class="chips">${["Общее","Позиция","Размеры","Материал","Отчёты"].map((n,i)=>`<button data-pg="${i}" aria-pressed="${i==tab}">${n}</button>`).join("")}</div>
+    ${pages.map((p,i)=>`<div class="grid g3" data-page="${i}" ${i==tab?"":"hidden"}>${p}</div>`).join("")}
+    ${rows.length?`<details><summary>Также изменить в раскрое: строк Excel с такими размерами ${rows.length}</summary>${rows.map(i=>{const r=rowAt(proj.rows[i],i);return`<label class="check"><input type="checkbox" data-r="${i}">${esc(r[0])} ${r[1]}×${r[3]}×${r[5]}, ${pq(i)} шт, ${esc(r[7])}</label>`}).join("")}</details>`:""}
+    <div class="row"><button class="pri" data-t="ok">Применить</button><button data-t="reset">Вернуть как было</button></div>`;dlg.hidden=false};
+  const groupOf=m=>(S.groups||[]).find(g=>g.includes(m.userData.id));
+  const pick=m=>{const all=(groupOf(m)||[m.userData.id]).map(i=>parts[i]).filter(Boolean),had=sel.has(m);
+    if(!multi)sel.clear();all.forEach(x=>had&&multi?sel.delete(x):sel.add(x));parts.forEach(paint);draw();if(multi)info.textContent=`Выбрано: ${sel.size}. Нажмите «Свойства».`;else show()};
+  const apply=()=>{const f=id=>dlg.querySelector("#f_"+id),ch=id=>{const e=f(id);return String(e.type==="checkbox"?e.checked:e.value)!==e.dataset.old};
+    snap();const all={...S.m3d},one=sel.size===1,c=f("mat").value,rs=[...dlg.querySelectorAll("[data-r]:checked")].map(x=>+x.dataset.r);
+    for(const m of sel){const v=val(m),o={...all[m.userData.id]};
+      if(ch("lock"))o.lock=f("lock").checked;else if(v.lock)continue;
+      if(one&&ch("name"))o.name=f("name").value;
+      for(const k of["x","y","z"])if(ch(k))o[k]=one?num(f(k).value):v[k]+num(f(k).value);
+      for(const k of["w","h","d"])if(ch(k)&&num(f(k).value)>0)o[k]=Math.min(20000,num(f(k).value));
+      if(c){o.c=CL[c][0];o.code=c}for(const k of["el","ew"])if(ch(k))o[k]=+f(k).value;if(ch("rep"))o.rep=f("rep").checked;
+      all[m.userData.id]=o}
+    S.m3d=all;S.ovr={...S.ovr};rs.forEach(i=>{const o={...S.ovr[i]};if(CL[c][2]){o.c=c;o.t=CL[c][2]}if(ch("el"))o.el=+f("el").value;if(ch("ew"))o.ew=+f("ew").value;S.ovr[i]=o});
+    done("Применено.");dlg.hidden=true};
+  const report=()=>{if(!window.XLSX){info.textContent="Модуль Excel не загрузился.";return}
+    const vs=parts.map(val).filter((v,i)=>!v.del&&parts[i].visible),wb=XLSX.utils.book_new(),sheet=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
+    const code=v=>v.code||(v.c===WHITE?"001":v.c===DARK?"007":"цвет "+v.c.toString(16));
+    const group=list=>{const g={};list.forEach(r=>{const k=JSON.stringify(r);g[k]=(g[k]||0)+1});return Object.entries(g).map(([k,n])=>[...JSON.parse(k),n])};
+    sheet("Детали 3D",[["Материал","Длина","Ширина","Толщина","Кромка дл.","Кромка кор.","Наименование","Кол-во"],...group(vs.filter(v=>v.rep).map(v=>{const[a,b,t]=size2(v);return[code(v),a,b,t,v.el,v.ew,(S.m3d||{})[v.id]?.name||""]}))]);
+    sheet("Элементы 3D",[["Наименование","Ширина","Высота","Глубина","Слева","Снизу","Сзади"],...vs.map(v=>[v.name,v.w,v.h,v.d,v.x,v.y,v.z].map(x=>typeof x==="number"?Math.round(x):x))]);
+    const ex=proj.rows.map(rowAt).map((r,i)=>[r[7],r[1],r[3],r[5],r[2],r[4],r[0],pq(i)]).filter(r=>r[7]>"");
+    sheet("Проект из Excel",[["Материал","Длина","Ширина","Толщина","Кромка дл.","Кромка кор.","Наименование","Кол-во"],...ex]);
+    const need={};ex.forEach(r=>{const k=r[0]+" / "+r[3]+" мм",o=need[k]||(need[k]=[0,0]);o[0]+=r[1]*r[2]*r[7]/1e6;o[1]+=(r[1]*r[4]+r[2]*r[5])*r[7]/1000});
+    sheet("Материалы",[["Материал","Площадь, м²","Кромка, м"],...Object.entries(need).map(([k,o])=>[k,+o[0].toFixed(2),+o[1].toFixed(1)])]);
+    XLSX.writeFile(wb,"Отчет_"+proj.title+".xlsx")};
+  const tool=t=>{if(!t)return;if(t==="multi"){multi=!multi;q('[data-t="multi"]').classList.toggle("pri",multi);return}
+    if(t==="close"){dlg.hidden=true;return}if(t==="xls")return report();if(!loaded)return;
+    if(t==="undo"){const h=hist.pop();if(h){[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(h);sel.clear();dlg.hidden=true;done("Отменено.")}return}
+    if(t==="add"){snap();S.add=[...(S.add||[]),{x:0,y:0,z:700,w:600,h:400,d:16,c:WHITE}];done("Деталь 600×400×16 добавлена слева спереди.");sel.clear();sel.add(added[S.add.length-1]);parts.forEach(paint);draw();return show()}
+    if(!sel.size){info.textContent="Сначала выберите деталь.";return}
+    if(t==="props")return show();if(t==="ok")return apply();snap();const ids=[...sel].map(m=>m.userData.id),all={...S.m3d};
+    if(t==="group"||t==="ungroup"){S.groups=(S.groups||[]).map(g=>g.filter(i=>!ids.includes(i))).filter(g=>g.length>1);if(t==="group"&&ids.length>1)S.groups.push(ids);return done(t==="group"?"Сгруппировано.":"Разгруппировано.")}
+    if(t==="copy"){S.add=[...(S.add||[]),...[...sel].map(m=>{const v=val(m);return{...v,x:v.x+100,z:v.z+100}})];return done("Копия создана рядом.")}
+    ids.forEach(i=>{if(t==="del"&&!all[i]?.lock)all[i]={...all[i],del:true};if(t==="reset")delete all[i]});if(t==="reset")matches().forEach(i=>delete S.ovr?.[i]);S.m3d=all;sel.clear();dlg.hidden=true;done()};
+  box.addEventListener("click",e=>{const pg=e.target.closest("[data-pg]");if(pg){tab=+pg.dataset.pg;dlg.querySelectorAll("[data-page]").forEach(d=>d.hidden=+d.dataset.page!==tab);dlg.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.pg===tab));return}tool(e.target.closest("[data-t]")?.dataset.t)});
   /* камера */
   const views=[[0,a+30],[0,1900],[2350,5300],[X,X+3060],[K,a+30]];
   const T=new THREE.Vector3();let yaw=0,pit=.12,dist=9000,cur=0;
@@ -415,7 +457,7 @@ function make3d(){
     else if(moved>8){yaw-=dx*.006;pit=Math.max(-.1,Math.min(1.2,pit+dy*.005))}draw()});
   const up=e=>{if(!P.delete(e.pointerId)||e.type!=="pointerup"||e.button!==0||moved>8||P.size)return;const r=host.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
-    const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh);if(!hit)return;
+    const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&h.object.visible);if(!hit)return;
     if(edit){if(hit.object.userData.base)pick(hit.object);return}
     let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
@@ -423,7 +465,7 @@ function make3d(){
   box.addEventListener("click",e=>{const v=e.target.closest("[data-v]"),all=e.target.closest("[data-all]");
     if(v){fit(+v.dataset.v);box.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b===v))}
     const pb=e.target.closest("[data-pan]");if(pb){panMode=!panMode;pb.setAttribute("aria-pressed",panMode);pb.classList.toggle("pri",panMode)}
-    if(e.target.closest("[data-edit]")){edit=!edit;const b=q("[data-edit]");b.setAttribute("aria-pressed",edit);b.classList.toggle("pri",edit);q("#prop").hidden=!edit;if(!edit){const old=[...sel];sel.clear();old.forEach(paint);draw()}else show()}
+    if(e.target.closest("[data-edit]")){edit=!edit;const b=q("[data-edit]");b.setAttribute("aria-pressed",!edit);b.classList.toggle("pri",!edit);dlg.hidden=true;sel.clear();parts.forEach(paint);draw();info.textContent=edit?"Нажмите на деталь: откроются свойства.":"Нажмите на дверь или ящик, чтобы открыть."}
     if(e.target.closest("[data-apply]"))apply(false);if(e.target.closest("[data-reset]"))apply(true);
     if(all){moving.forEach(m=>m.t=+all.dataset.all);go()}});
   addEventListener("resize",size);
@@ -468,3 +510,4 @@ function applyCloud(docs){const next={};let st=null,pr=null;
   ()=>{clearTimeout(slow);col=null;offline("Облако недоступно, сохраняется на этом устройстве.")});
 })();
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
