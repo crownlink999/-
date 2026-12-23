@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}@media(max-width:600px){#cv{height:46vh!important;min-height:260px!important}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b3a4a"><style>.tb{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tb button{font-size:12px;padding:8px 2px;min-width:0}.mode{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}@media(max-width:600px){#cv{height:46vh!important;min-height:260px!important}}#cv{box-shadow:0 6px 24px #0002}</style><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Шкафы и раскрой</title>
@@ -313,7 +313,7 @@ function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)
 let v3=null;
 function make3d(){
   const box=document.createElement("div");
-  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Нажатие: свойства</button><button data-mode="doors" aria-pressed="false">🚪 Нажатие: открыть дверь</button></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div class="mode"><button data-mode="props" class="pri" aria-pressed="true">👆 Свойства</button><button data-mode="move" aria-pressed="false">✋ Двигать детали</button><button data-mode="doors" aria-pressed="false">🚪 Двери</button></div><div id="mv" hidden><div class="row tb"><button data-floor aria-pressed="false">Тащу: по стене</button><label style="margin:0">Шаг, мм<input id="step" type="number" value="10" min="1" style="width:100%"></label><button data-n="x,-1">← Влево</button><button data-n="x,1">Вправо →</button><button data-n="y,1">↑ Вверх</button><button data-n="y,-1">↓ Вниз</button><button data-n="z,-1">Назад</button><button data-n="z,1">Вперёд</button></div></div><div id="cv" style="height:64vh;min-height:340px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на деталь: откроются свойства. Двойное нажатие открывает дверь или ящик. Телефон: один палец вращает, два приближают и двигают. Компьютер: левая кнопка вращает, правая или колесо (нажать) двигают, колесо крутить приближает.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button><button data-pan aria-pressed="false">Двигать</button></div>
   <div class="row tb"><button data-mv="low">Открыть нижние</button><button data-mv="up">Открыть верхние</button><button data-mv="box">Ящики</button><button data-mv="hide" aria-pressed="false">Скрыть двери</button><button data-mv="hinge">Петли</button></div><div class="row tb" id="tools"><button data-t="multi">Выбор нескольких</button><button data-t="group">Сгруппировать</button><button data-t="ungroup">Разгруппировать</button><button data-t="props" class="pri">Свойства</button><button data-t="add">Новая деталь</button><button data-t="copy">Копировать</button><button data-t="del">Удалить</button><button data-t="undo">Отменить</button><button data-t="xls" class="pri">Отчёт Excel</button></div><div id="dlg" class="card" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;width:min(440px,96vw);max-height:55vh;overflow:auto;z-index:50;box-shadow:0 8px 30px #0006"></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
   const host=box.querySelector("#cv"),info=box.querySelector("#info");
   if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){},sync(){}}}
@@ -434,7 +434,7 @@ function make3d(){
   const tool=t=>{if(!t)return;if(t==="multi"){multi=!multi;q('[data-t="multi"]').classList.toggle("pri",multi);return}
     if(t==="close"){dlg.hidden=true;return}if(t==="xls")return report();if(!loaded)return;
     if(t==="undo"){const h=hist.pop();if(h){[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(h);sel.clear();dlg.hidden=true;done("Отменено.")}return}
-    if(t==="add"){snap();S.add=[...(S.add||[]),{x:0,y:0,z:700,w:600,h:400,d:16,c:WHITE}];done("Деталь 600×400×16 добавлена слева спереди.");sel.clear();sel.add(added[S.add.length-1]);parts.forEach(paint);draw();return show()}
+    if(t==="add"){snap();S.add=[...(S.add||[]),{x:0,y:0,z:700,w:600,h:400,d:16,c:WHITE}];done("Деталь 600×400×16 добавлена слева спереди.");sel.clear();sel.add(added[S.add.length-1]);parts.forEach(paint);draw();return moveMode?undefined:show()}
     if(!sel.size){info.textContent="Сначала выберите деталь.";return}
     if(t==="props")return show();if(t==="ok")return apply();snap();const ids=[...sel].map(m=>m.userData.id),all={...S.m3d};
     if(t==="group"||t==="ungroup"){S.groups=(S.groups||[]).map(g=>g.filter(i=>!ids.includes(i))).filter(g=>g.length>1);if(t==="group"&&ids.length>1)S.groups.push(ids);return done(t==="group"?"Сгруппировано.":"Разгруппировано.")}
@@ -454,17 +454,34 @@ function make3d(){
   const go=()=>{if(!anim){last=performance.now();anim=requestAnimationFrame(tick)}};
   const seen=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
   const openSet=(f,t)=>{let n=0;moving.forEach(m=>{if(f(m)){m.wait=m.t===t?0:Math.min(900,n++*70);m.t=t}});go()};
-  let lastTap=0,hinges=false,tapTimer=0;
+  let lastTap=0,hinges=false,tapTimer=0,moveMode=false,floorDrag=false,drag=null;
+  const cast=e=>{const r=host.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam)};
+  const bounds=list=>{const b=new THREE.Box3();list.forEach(m=>b.expandByObject(m));return b};
+  /* выбранное плюс всё, что едет вместе: дверь с ручкой, ящик целиком */
+  const carried=()=>{const set=new Set(sel);sel.forEach(m=>{if(m.parent!==sc)parts.forEach(p=>{if(p.parent===m.parent)set.add(p)})});return[...set].filter(m=>!val(m).lock)};
+  const begin=()=>{sc.updateMatrixWorld(true);const list=carried();return{list,pos:list.map(m=>m.position.clone()),box:bounds(list),edges:parts.filter(m=>seen(m)&&!list.includes(m)).map(m=>bounds([m])),d:new THREE.Vector3()}};
+  const local=(m,d)=>d.clone().applyQuaternion(m.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+  const place=(g,d)=>{g.d.copy(d);g.list.forEach((m,i)=>m.position.copy(g.pos[i]).add(local(m,d)));draw();info.textContent=`Сдвиг, мм: вправо ${Math.round(d.x)}, вверх ${Math.round(d.y)}, вперёд ${Math.round(d.z)}`};
+  const commit=g=>{if(!loaded||!g.list.length||g.d.length()<.5)return;snap();const all={...S.m3d};g.list.forEach(m=>{const v=val(m),l=local(m,g.d),id=m.userData.id;all[id]={...all[id],x:Math.round(v.x+l.x),y:Math.round(v.y+l.y),z:Math.round(v.z+l.z)}});S.m3d=all;save("settings");sync();draw()};
+  /* прилипание к граням соседних деталей, иначе округление до 10 мм */
+  const stick=(g,d)=>{for(const a of floorDrag?["x","z"]:["x","y"]){let best=25,out=Math.round(d[a]/10)*10;for(const t of g.edges)for(const te of[t.min[a],t.max[a]])for(const se of[g.box.min[a],g.box.max[a]]){const k=te-se,gap=Math.abs(k-d[a]);if(gap<best){best=gap;out=k}}d[a]=out}return d};
+  const startDrag=e=>{cast(e);const h=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!h||!h.object.userData.base)return;const m=h.object,had=sel.has(m);
+    if(!had){if(!multi)sel.clear();(groupOf(m)||[m.userData.id]).forEach(i=>parts[i]&&sel.add(parts[i]));parts.forEach(paint);draw()}
+    const plane=new THREE.Plane(floorDrag?new THREE.Vector3(0,1,0):new THREE.Vector3(0,0,1));plane.constant=-plane.normal.dot(h.point);
+    drag={...begin(),m,had,plane,from:h.point.clone()}};
+  const dragMove=e=>{cast(e);const p=ray.ray.intersectPlane(drag.plane,new THREE.Vector3());if(p)place(drag,stick(drag,p.sub(drag.from)))};
   const P=new Map();let moved=0,pinch=null,pan=false,panMode=false;
   const shift=(dx,dy)=>{const k=dist/host.clientHeight*.73;T.x-=dx*k*Math.cos(yaw);T.z+=dx*k*Math.sin(yaw);T.y+=dy*k};
   host.addEventListener("contextmenu",e=>e.preventDefault());host.addEventListener("mousedown",e=>e.preventDefault());const ray=new THREE.Raycaster();
   const two=()=>{const[p,q]=[...P.values()];return{d:Math.hypot(p.x-q.x,p.y-q.y),x:(p.x+q.x)/2,y:(p.y+q.y)/2}};
-  host.addEventListener("pointerdown",e=>{try{host.setPointerCapture(e.pointerId)}catch{}if(!P.size){moved=0;pan=panMode||e.button===1||e.button===2||e.shiftKey}P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2){pinch=two();moved=99}});
-  host.addEventListener("pointermove",e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  host.addEventListener("pointerdown",e=>{try{host.setPointerCapture(e.pointerId)}catch{}if(!P.size){moved=0;pan=panMode||e.button===1||e.button===2||e.shiftKey}P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(moveMode&&P.size===1&&!pan)startDrag(e);if(P.size===2){if(drag){place(drag,new THREE.Vector3());drag=null}pinch=two();moved=99}});
+  host.addEventListener("pointermove",e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(drag){if(moved>8)dragMove(e);return}
     if(P.size===2){const n=two();dist=Math.min(40000,Math.max(800,dist*pinch.d/Math.max(1,n.d)));shift(n.x-pinch.x,n.y-pinch.y);pinch=n}
     else if(pan){if(moved>8)shift(dx,dy)}
     else if(moved>8){yaw-=dx*.006;pit=Math.max(-.1,Math.min(1.2,pit+dy*.005))}draw()});
-  const up=e=>{if(!P.delete(e.pointerId)||e.type!=="pointerup"||e.button!==0||moved>8||P.size)return;const r=host.getBoundingClientRect();
+  const up=e=>{if(drag&&P.has(e.pointerId)){P.delete(e.pointerId);const g=drag;drag=null;if(moved>8&&e.type==="pointerup")commit(g);else{place(g,new THREE.Vector3());if(multi&&g.had){sel.delete(g.m);parts.forEach(paint);draw()}info.textContent=`Выбрано: ${sel.size}`}return}
+    if(moveMode){P.delete(e.pointerId);return}
+    if(!P.delete(e.pointerId)||e.type!=="pointerup"||e.button!==0||moved>8||P.size)return;const r=host.getBoundingClientRect();
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
     const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object));if(!hit)return;
     const dbl=e.timeStamp-lastTap<350;lastTap=e.timeStamp;
@@ -474,10 +491,14 @@ function make3d(){
     let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
   host.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(40000,Math.max(800,dist*(e.deltaY>0?1.1:.9)));draw()},{passive:false});
+  const nudge=(a,k)=>{if(!sel.size){info.textContent="Сначала нажмите на деталь.";return}const g=begin(),d=new THREE.Vector3();d[a]=k*(num(q("#step").value)||10);place(g,d);commit(g)};
+  addEventListener("keydown",e=>{const k={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",1],ArrowDown:["y",-1],PageUp:["z",-1],PageDown:["z",1]}[e.key];if(moveMode&&k&&box.isConnected&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();nudge(...k)}});
+  box.addEventListener("click",e=>{const nb=e.target.closest("[data-n]");if(nb){const[a,k]=nb.dataset.n.split(",");nudge(a,+k)}
+    const fl=e.target.closest("[data-floor]");if(fl){floorDrag=!floorDrag;fl.textContent=floorDrag?"Тащу: по полу":"Тащу: по стене";fl.classList.toggle("pri",floorDrag)}});
   box.addEventListener("click",e=>{const v=e.target.closest("[data-v]"),all=e.target.closest("[data-all]");
     if(v){fit(+v.dataset.v);box.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b===v))}
     const pb=e.target.closest("[data-pan]");if(pb){panMode=!panMode;pb.setAttribute("aria-pressed",panMode);pb.classList.toggle("pri",panMode)}
-    const md=e.target.closest("[data-mode]");if(md){edit=md.dataset.mode==="props";box.querySelectorAll("[data-mode]").forEach(b=>{b.classList.toggle("pri",b===md);b.setAttribute("aria-pressed",b===md)});clearTimeout(tapTimer);dlg.hidden=true;sel.clear();parts.forEach(paint);draw();info.textContent=edit?"Нажмите на деталь: откроются свойства.":"Нажмите на дверь или ящик: откроется или закроется."}
+    const md=e.target.closest("[data-mode]");if(md){moveMode=md.dataset.mode==="move";edit=md.dataset.mode!=="doors";q("#mv").hidden=!moveMode;box.querySelectorAll("[data-mode]").forEach(b=>{b.classList.toggle("pri",b===md);b.setAttribute("aria-pressed",b===md)});clearTimeout(tapTimer);dlg.hidden=true;if(!moveMode)sel.clear();parts.forEach(paint);draw();info.textContent=moveMode?"Зажмите деталь и тащите. Пустое место вращает вид.":edit?"Нажмите на деталь: откроются свойства.":"Нажмите на дверь или ящик: откроется или закроется."}
     if(e.target.closest("[data-apply]"))apply(false);if(e.target.closest("[data-reset]"))apply(true);
     if(all){moving.forEach(m=>m.wait=0);openSet(()=>true,+all.dataset.all)}
     const mv=e.target.closest("[data-mv]");if(mv){const k=mv.dataset.mv;
