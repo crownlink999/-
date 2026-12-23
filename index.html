@@ -333,7 +333,7 @@ function make3d(){
     for(let i=1;i<=sh;i++)B(x+16,y+h*i/(sh+1),z+4,w-32,16,d-24,c)};
   const door=(x,y,w,h,z,c,left=true)=>{const p=new THREE.Group();p.position.set(left?x:x+w,y,z);sc.add(p);
     B(left?1.5:-w+1.5,1.5,0,w-3,h-3,18,c,p);const hd=B(left?w-45:-w+30,h>1000?900:h/2-60,18,14,Math.min(160,h-20),14,0x555555,p);if(y>=1390){hd.userData.base.del=true;hd.visible=false}
-    const n=h<=900?2:h<=1600?3:h<=2000?4:5;for(let i=0;i<n;i++){const k=new THREE.Mesh(new THREE.BoxGeometry(46,64,14),HM);k.position.set(left?28:-28,110+(h-220)*i/(n-1),-7);p.add(k)}
+    const n=h<=900?2:h<=1600?3:h<=2000?4:5;for(let i=0;i<n;i++){const k=new THREE.Mesh(new THREE.BoxGeometry(46,64,14),HM);k.userData={side:left?-1:1,f:i/(n-1)};k.position.set((left?-1:1)*((w-3)/2-26.5),108.5-(h-3)/2+(h-220)*i/(n-1),-16);k.raycast=()=>{};p.children[0].add(k)}
     moving.push({door:true,up:y>=1390,o:p,t:0,v:0,set:v=>p.rotation.y=(left?-1:1)*v*1.75,name:`Дверь ${Math.round(h)} × ${Math.round(w)}`})};
   const drawer=(x,y,w,h,d,z,c)=>{const g=new THREE.Group();g.position.set(x,y,z);sc.add(g);
     B(1.5,1.5,0,w-3,h-3,18,c,g);B(w/2-70,h-45,18,140,12,14,0x555555,g);
@@ -385,7 +385,7 @@ function make3d(){
   const sync=()=>{const add=S.add||[];while(added.length<add.length){const a=add[added.length];added.push(B(a.x,a.y,a.z,a.w,a.h,a.d,a.c))}
     added.forEach((m,i)=>{if(add[i])m.userData.base={...add[i]}});
     parts.forEach(m=>{const v=val(m),gone=added.indexOf(m)>=add.length;const key=JSON.stringify({x:v.x,y:v.y,z:v.z,w:v.w,h:v.h,d:v.d,c:v.c});
-    if(key!==m.userData.cur){m.userData.cur=key;m.geometry.dispose();m.geometry=new THREE.BoxGeometry(v.w,v.h,v.d);const e=m.children[0];e.geometry.dispose();e.geometry=new THREE.EdgesGeometry(m.geometry);m.position.set(v.x+v.w/2,v.y+v.h/2,v.z+v.d/2)}paint(m);if(gone&&added.includes(m))m.visible=false})};
+    if(key!==m.userData.cur){m.userData.cur=key;m.geometry.dispose();m.geometry=new THREE.BoxGeometry(v.w,v.h,v.d);const e=m.children[0];e.geometry.dispose();e.geometry=new THREE.EdgesGeometry(m.geometry);m.position.set(v.x+v.w/2,v.y+v.h/2,v.z+v.d/2);m.children.slice(1).forEach(k=>k.position.set(k.userData.side*(v.w/2-26.5),108.5-v.h/2+(v.h-217)*k.userData.f,-v.d/2-7))}paint(m);if(gone&&added.includes(m))m.visible=false})};
   const state=()=>JSON.stringify([S.m3d||{},S.add||[],S.ovr||{},S.groups||[]]),EMPTY='[{},[],{},[]]',snap=()=>hist.push(state());
   const mark=()=>{const d=state()!==(S.ver||EMPTY),b=box.querySelector('[data-f="save"]');if(b){b.classList.toggle("pri",d);b.querySelector("small").textContent=d?"сохранить!":"сохранено"}};
   const load=j=>{[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(j);sel.clear();dlg.hidden=true};
