@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Шкафы и раскрой</title>
+<meta name="claude:search" content="Калькулятор корпусной мебели для телефона: размеры шкафа дают деталировку с кромкой, подсчёт фурнитуры и карты раскроя листов. Аналог деталировки и сметы PRO100 с раскроем ЛДСП, МДФ, ДВП.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* layout: одна колонка под телефон, четыре вкладки внизу */
+:root{--bg:#e9edf0;--card:#fff;--fg:#17222c;--mut:#5c6b78;--line:#c9d3db;--acc:#155e8b;--accfg:#fff;--edge:#d9480f;--part:#d5e6f1;--bad:#b42318;
+--sans:"Golos Text",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#19232c;--fg:#e6edf2;--mut:#93a3b0;--line:#31404c;--acc:#69b7e6;--accfg:#08202f;--edge:#ff8a4c;--part:#24465c;--bad:#ff8b80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#19232c;--fg:#e6edf2;--mut:#93a3b0;--line:#31404c;--acc:#69b7e6;--accfg:#08202f;--edge:#ff8a4c;--part:#24465c;--bad:#ff8b80;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--sans)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 100px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:20px 0 8px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+label{display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:var(--mut);gap:3px;min-width:0}
+.full{grid-column:1/-1}
+input,select{font:500 16px var(--mono);width:100%;min-width:0;padding:9px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+input[type=checkbox]{width:20px;height:20px}
+.check{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:14px;color:var(--fg)}
+button{font:700 14px var(--sans);padding:10px 14px;border-radius:6px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+button.pri{background:var(--acc);color:var(--accfg)}button.del{border-color:var(--bad);color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--edge);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;border-radius:0;color:var(--mut);padding:15px 2px}
+nav button[aria-selected=true]{color:var(--acc);box-shadow:inset 0 3px var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500}td.n{font-family:var(--mono);text-align:right}
+.e{color:var(--edge);font-weight:700;font-family:var(--mono)}
+svg{display:block;width:100%;height:auto}
+.warn{color:var(--bad);font-size:13px;margin:6px 0 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button[aria-pressed=true]{background:var(--acc);color:var(--accfg)}
+.big{font:700 26px var(--mono)}
+details summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:10px}
+textarea{width:100%;height:120px;font:12px var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+</style>
+<div class="wrap">
+<h1>Шкафы и раскрой</h1>
+<p class="sub">Все размеры в миллиметрах. <span id="status">Загружаю…</span></p>
+<main id="main"><div class="card">Здесь появятся ваши шкафы. Если пусто, нажмите «Добавить шкаф».</div></main>
+</div>
+<nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="base">const BASE={"title":"не загружен","rows":[]};</script>
+<script id="core">
+const DEF_SET={t:16,kerf:4,trim:10,shelfGap:1,edgeDeduct:false,eThin:0.4,eThick:2,
+mats:{ldsp:{n:"ЛДСП",L:2750,W:1830,grain:false,price:0},mdf:{n:"МДФ",L:2800,W:2070,grain:false,price:0},dvp:{n:"ДВП",L:2745,W:1700,grain:false,price:0}},
+prices:{}};
+const NEWCAB=()=>({type:"floor",name:"Шкаф",qty:1,W:800,H:2100,D:520,plinth:80,sections:1,shelves:3,fixed:false,doors:2,facade:"mdf",open:"handle",drawers:0,zone:600,back:true,rods:0,extra:[]});
+const num=(v,d=0)=>{v=+v;return Number.isFinite(v)?v:d};
+function build(c,S){
+  const t=num(S.t,16),W=num(c.W),H=num(c.H),D=num(c.D),pl=c.type==="floor"?Math.max(0,num(c.plinth)):0;
+  const q=Math.max(1,Math.round(num(c.qty,1))),n=Math.max(1,Math.round(num(c.sections,1))),sh=Math.max(0,Math.round(num(c.shelves)));
+  const dr=Math.max(0,Math.round(num(c.drawers))),doors=Math.max(0,Math.round(num(c.doors))),Z=dr?num(c.zone):0;
+  const parts=[],hw={},warn=[];
+  const add=(name,m,l,w,k,el=0,ew=0,thick=false)=>{if(k<=0)return;if(l<=0||w<=0){warn.push(name+": размер получается нулевым или отрицательным");return}
+    parts.push({name,m,l:Math.round(l),w:Math.round(w),q:k*q,el,ew,thick})};
+  const H1=(k,v)=>{if(v>0)hw[k]=(hw[k]||0)+v*q};
+  const iw=W-2*t,sw=(iw-(n-1)*t)/n,joint=D>600?3:2;
+  const openH=H-pl-2*t-(dr?Z+t:0);
+  add("Боковина","ldsp",H,D,2,1,0);
+  add("Дно и крышка","ldsp",iw,D,2,1,0);
+  let conf=4*joint;
+  if(pl){add("Цоколь","ldsp",iw,pl,1,1,0);conf+=4}
+  if(dr){add("Полка над ящиками","ldsp",iw,D,1,1,0);conf+=2*joint}
+  if(n>1){add("Перегородка","ldsp",openH,D-4,n-1,1,0);conf+=(n-1)*2*joint}
+  const shN=sh*n,gap=c.fixed?0:num(S.shelfGap,1);
+  add("Полка","ldsp",sw-gap,D-20,shN,1,0);
+  if(shN){if(c.fixed)conf+=shN*2*joint;else H1("Полкодержатели",shN*4)}
+  if(c.back){const bh=H-pl-3,bw=W-3;add("Задняя стенка","dvp",bh,bw,1);H1("Саморезы или гвозди для задней стенки",Math.ceil(2*(bh+bw)/150))}
+  const fm=c.facade==="ldsp"?"ldsp":"mdf",fe=2;
+  let handles=0;
+  if(doors){const dh=H-pl-(dr?Z:0)-3,dw=W/doors-3;add("Фасад, дверь",fm,dh,dw,doors,fe,fe,true);
+    const per=dh<=900?2:dh<=1600?3:dh<=2000?4:5;H1("Петли",per*doors);H1("Саморезы 4×16 для петель",per*doors*4);handles+=doors;
+    if(dw>600)warn.push("Дверь шире 600 мм: лучше добавить ещё одну дверь");
+    if(dh>2400)warn.push("Дверь выше 2400 мм: может повести, проверьте")}
+  if(dr){const fh=Z/dr-3,bw=iw-26,L=Math.floor((D-10)/50)*50,bh=Math.floor(fh-40);
+    add("Фасад ящика",fm,W-3,fh,dr,fe,fe,true);
+    add("Ящик: боковина","ldsp",L,bh,2*dr,1,0);
+    add("Ящик: перед и зад","ldsp",bw-2*t,bh,2*dr,1,0);
+    add("Ящик: дно","dvp",L,bw,dr);
+    conf+=8*dr;H1("Направляющие "+L+" мм, пар",dr);H1("Саморезы 4×16 для направляющих",dr*12);H1("Саморезы 4×30 для фасадов ящиков",dr*4);handles+=dr;
+    H1("Саморезы или гвозди для дна ящиков",dr*Math.ceil(2*(L+bw)/150));
+    if(Z>H-pl-2*t)warn.push("Блок ящиков выше самого шкафа")}
+  if(c.open==="push")H1("Типоны (push-to-open)",handles);else if(c.open==="handle"){H1("Ручки",handles);H1("Винты для ручек",handles*2)}
+  H1("Конфирматы 7×50",conf);H1("Заглушки на конфирматы",conf);
+  if(c.type==="floor")H1("Ножки или подпятники",W>1000?6:4);
+  if(c.type==="wall")H1("Навесы (подвесы)",2);
+  H1("Уголки крепления к стене",c.type==="wall"?0:2);
+  const rods=Math.max(0,Math.round(num(c.rods)));
+  if(rods){H1("Штанга "+Math.round(sw-5)+" мм",rods);H1("Штангодержатели",rods*2)}
+  for(const x of c.extra||[])add(x.name||"Своя деталь",x.m||"ldsp",num(x.l),num(x.w),Math.round(num(x.q,1)),num(x.el),num(x.ew),x.m==="mdf");
+  if(sw>800&&shN)warn.push("Пролёт полки больше 800 мм: прогнётся, добавьте перегородку");
+  for(const p of parts){const th=p.thick?num(S.eThick,2):num(S.eThin,.4);p.et=th;
+    p.cl=S.edgeDeduct?Math.round((p.l-p.ew*th)*10)/10:p.l;p.cw=S.edgeDeduct?Math.round((p.w-p.el*th)*10)/10:p.w;
+    const M=S.mats[p.m],a=M.L-2*S.trim,b=M.W-2*S.trim;
+    if(!((p.cl<=a&&p.cw<=b)||(!M.grain&&p.cw<=a&&p.cl<=b)))warn.push(p.name+" "+p.l+"×"+p.w+" не помещается на лист "+M.n)}
+  return {parts,hw,warn:[...new Set(warn)]};
+}
+/* проект из отчёта PRO100 */
+const matKey=r=>"p"+String(r[7]).replace(/\W/g,"")+"_"+String(r[5]).replace(".","_");
+const COLORS={"001":["ЛДСП белый",2750,1830],"005":["ДВП (оргалит)",2745,1700],"007":["ЛДСП Бунратти",2750,1830]};
+function projMats(rows,S){for(const r of rows){const k=matKey(r),old=S.mats[k];if(old&&old.v===2)continue;const t=r[5],c=COLORS[r[7]];
+  S.mats[k]={L:c?c[1]:2800,W:c?c[2]:2070,grain:false,price:0,...old,n:(c?c[0]:"МДФ фасады, цвет "+r[7])+", "+t+" мм",t,off:!c,v:2}}}
+function parseReport(rows){const out=[],code=s=>String(s??"").includes("=")?2:/[—–-]/.test(String(s??""))?1:0;
+  for(const r of rows){const name=String(r[1]??"").trim();if(name==="элементы")break;const l=+r[2],w=+r[4],t=+r[6],q=+r[7];
+    if(l>0&&w>0&&t>0&&q>0)out.push([name||"Без названия",l,code(r[3]),w,code(r[5]),t,Math.round(q),String(r[8]??"").split("\\").pop()||"0"])}
+  return out}
+/* гильотинный раскрой: случайные порядки и улучшение лучшего */
+function packer(){
+  function one(items,A,B,K,rot,fit,split){
+    const sheets=[];
+    for(const it of items){
+      let best=null,bs=1e18;
+      for(let s=0;s<sheets.length&&!best;s++){const F=sheets[s].f;
+        for(let i=0;i<F.length;i++){const r=F[i];
+          for(let o=0;o<(rot?2:1);o++){const l=o?it.w:it.l,w=o?it.l:it.w;
+            if(l>r.l||w>r.w)continue;
+            const sc=fit===0?r.l*r.w-l*w:fit===1?Math.min(r.l-l,r.w-w):r.x*4+r.y+(o?1:0);
+            if(sc<bs){bs=sc;best={s,i,l,w}}}}}
+      if(!best){let o=0;if(!(it.l<=A&&it.w<=B)){if(rot&&it.w<=A&&it.l<=B)o=1;else continue}
+        else if(rot&&it.w<=A&&it.l<=B&&Math.random()<.5)o=1;
+        sheets.push({f:[{x:0,y:0,l:A,w:B}],p:[],a:0});best={s:sheets.length-1,i:0,l:o?it.w:it.l,w:o?it.l:it.w}}
+      const S=sheets[best.s],r=S.f[best.i],{l,w}=best;
+      S.p.push({x:r.x,y:r.y,l,w,id:it.id});S.a+=l*w;S.f.splice(best.i,1);
+      const dl=r.l-l-K,dw=r.w-w-K;
+      const h=split===0?dl<dw:split===1?dl>=dw:Math.random()<.5;
+      if(dl>0)S.f.push({x:r.x+l+K,y:r.y,l:dl,w:h?w:r.w});
+      if(dw>0)S.f.push({x:r.x,y:r.y+w+K,l:h?r.l:l,w:dw});
+    }
+    return sheets;
+  }
+  const score=(sh,A,B)=>-sh.length*10+sh.reduce((s,x)=>s+(x.a/(A*B))**2,0);
+  return function run(items,A,B,K,rot){
+    const keys=[i=>i.l*i.w,i=>Math.max(i.l,i.w),i=>i.w,i=>i.l,i=>i.l+i.w];
+    let best=null,bs=-1e18,bo=null,n=0;
+    return function step(ms){
+      const end=Date.now()+ms;
+      do{let o,fit=n%3,split=(n/3|0)%3;
+        if(n<45){o=items.slice().sort((a,b)=>keys[(n/9|0)%5](b)-keys[(n/9|0)%5](a))}
+        else{fit=Math.random()*3|0;split=Math.random()*3|0;
+          if(Math.random()<.8){o=bo.slice();const m=1+(Math.random()*4|0);
+            for(let k=0;k<m;k++){const i=Math.random()*o.length|0,j=Math.random()*o.length|0;
+              if(Math.random()<.5){const t=o[i];o[i]=o[j];o[j]=t}else{const [t]=o.splice(i,1);o.splice(j,0,t)}}}
+          else{const nz=items.map(i=>({i,k:i.l*i.w*(.6+Math.random()*.8)}));nz.sort((a,b)=>b.k-a.k);o=nz.map(x=>x.i)}}
+        const sh=one(o,A,B,K,rot,fit,split),s=score(sh,A,B);n++;
+        if(s>=bs){const better=s>bs;bs=s;bo=o;if(better||!best)best=sh}
+      }while(Date.now()<end);
+      return {n,sheets:best.map(s=>({p:s.p,a:s.a}))};
+    };
+  };
+}
+</script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let proj=BASE,S=structuredClone(DEF_SET),cabs={},tab="3d",open=null,cut={},job=null,col=null,dl=null,loaded=false;
+const uid=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const say=t=>$("#status").textContent=t;
+const list=()=>Object.entries(cabs).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+function mergeSet(x){const d=structuredClone(DEF_SET);if(!x)return d;const m={};for(const k in {...d.mats,...x.mats})m[k]={...d.mats[k],...(x.mats||{})[k]};return{...d,...x,mats:m,prices:{...(x.prices||{})}}}
+function local(){try{localStorage.setItem("raskroy",JSON.stringify({S,cabs,proj:proj===BASE?null:proj}))}catch{}}
+const timers={},chain={},dirty=new Set();
+function save(id){stopCut();cut={};
+  if(cabs[id])delete cabs[id].demo;
+  local();if(!col)return;dirty.add(id);clearTimeout(timers[id]);
+  timers[id]=setTimeout(()=>{chain[id]=(chain[id]||Promise.resolve()).then(async()=>{
+    const v=id==="settings"?S:id==="project"?proj:cabs[id];
+    try{if(v)await col.doc(id).set(JSON.parse(JSON.stringify(v)));else await col.doc(id).delete();dirty.delete(id);say("Сохранено.")}
+    catch{say("Не сохранилось в облако, копия есть на этом устройстве.")}})},600);
+}
+const pq=i=>S.qty?.[i]??proj.rows[i][6];
+function total(){projMats(proj.rows,S);const parts=[],hw={},warn=[];
+  if(S.useProj!==false)proj.rows.forEach((r,i)=>{const q=pq(i);if(q<=0)return;const[name,l,el,w,ew,t]=r,m=matKey(r),M=S.mats[m];
+    parts.push({name,m,l,w,cl:l,cw:w,q,el,ew,et:t>=18?S.eThick:S.eThin,cab:"проект",i});
+    const a=M.L-2*S.trim,b=M.W-2*S.trim;if(!M.off&&!((l<=a&&w<=b)||(!M.grain&&w<=a&&l<=b)))warn.push(name+" "+l+"×"+w+" не помещается на лист "+M.n)});
+  for(const[,c]of list()){const r=build(c,S);r.parts.forEach(p=>parts.push({...p,cab:c.name}));
+    for(const k in r.hw)hw[k]=(hw[k]||0)+r.hw[k];r.warn.forEach(w=>warn.push(c.name+": "+w))}
+  return{parts,hw,warn}}
+function front(c){const t=S.t,W=num(c.W),H=num(c.H),pl=c.type==="floor"?num(c.plinth):0,n=Math.max(1,num(c.sections,1)),sh=num(c.shelves),dr=num(c.drawers),Z=dr?num(c.zone):0;
+  if(!(W>0&&H>0))return"";
+  const R=(x,y,w,h,st="var(--fg)",f="none",d="")=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" fill="${f}" stroke="${st}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${d}/>`;
+  let s=R(0,0,W,H,"var(--fg)","var(--part)");const iw=W-2*t,sw=(iw-(n-1)*t)/n,top=t,bot=H-pl-t-(dr?Z+t:0);
+  s+=R(t,t,iw,H-pl-2*t,"var(--fg)","var(--card)");
+  for(let i=0;i<n;i++){const x=t+i*(sw+t);if(i)s+=R(x-t,top,t,bot-top,"var(--fg)","var(--part)");
+    for(let k=1;k<=sh;k++)s+=R(x,top+(bot-top)*k/(sh+1),sw,t,"var(--fg)","var(--part)")}
+  for(let i=0;i<dr;i++){const h=Z/dr,y=H-pl-Z+i*h;s+=R(2,y+2,W-4,h-4,"var(--acc)","var(--part)")+R(W/2-60,y+h/2-6,120,12,"var(--edge)","var(--edge)")}
+  const d=num(c.doors);for(let i=0;i<d;i++)s+=R(i*W/d+3,3,W/d-6,H-pl-Z-6,"var(--acc)","none",'stroke-dasharray="7 5"');
+  return`<svg viewBox="-5 -5 ${W+10} ${H+10}" style="max-height:260px" role="img" aria-label="Вид спереди">${s}</svg>`}
+const F=(label,key,val,extra="")=>`<label>${label}<input id="f_${key}" data-k="${key}" type="number" inputmode="decimal" value="${esc(val)}" ${extra}></label>`;
+const Sel=(label,key,val,opts)=>`<label>${label}<select id="f_${key}" data-k="${key}">${opts.map(o=>`<option value="${o[0]}"${o[0]==val?" selected":""}>${o[1]}</option>`).join("")}</select></label>`;
+const Chk=(label,key,v)=>`<label class="check full"><input type="checkbox" id="f_${key}" data-k="${key}"${v?" checked":""}>${label}</label>`;
+const mats=()=>Object.entries(S.mats).filter(([,m])=>!m.t).map(([k,m])=>[k,m.n]);
+function editor(id,c){return`<div class="card">
+<div class="row" style="margin:0 0 10px;justify-content:space-between"><button data-a="back">← Все шкафы</button><button class="del" data-a="del">Удалить</button></div>
+<div id="view">${front(c)}</div><div id="warns">${warns(c)}</div>
+<div class="grid g3"><label class="full">Название<input id="f_name" data-k="name" value="${esc(c.name)}"></label>
+${F("Ширина","W",c.W)}${F("Высота","H",c.H)}${F("Глубина","D",c.D)}</div>
+<div class="grid" style="margin-top:8px">
+${Sel("Тип","type",c.type,[["floor","Напольный"],["wall","Навесной"]])}${F("Цоколь (напольный)","plinth",c.plinth)}
+${F("Секций по ширине","sections",c.sections)}${F("Полок в секции","shelves",c.shelves)}
+${F("Распашных дверей","doors",c.doors)}${Sel("Фасады из","facade",c.facade,[["mdf","МДФ"],["ldsp","ЛДСП"]])}
+${F("Ящиков внизу","drawers",c.drawers)}${F("Высота блока ящиков","zone",c.zone)}
+${Sel("Открывание","open",c.open,[["handle","Ручки"],["push","Типоны"],["none","Без ничего"]])}${F("Штанг для одежды","rods",c.rods)}
+${F("Таких шкафов, шт","qty",c.qty)}<span></span>
+${Chk("Задняя стенка из ДВП","back",c.back)}${Chk("Полки жёсткие, на конфирматах","fixed",c.fixed)}</div>
+<h2>Свои детали</h2>
+${(c.extra||[]).map((x,i)=>`<div class="card"><div class="grid g3"><label class="full">Название<input id="x${i}n" data-x="${i}" data-k="name" value="${esc(x.name)}"></label>
+${[["l","Длина"],["w","Ширина"],["q","Кол-во"],["el","Кромка по длине, 0–2"],["ew","Кромка по ширине, 0–2"]].map(([k,n])=>`<label>${n}<input id="x${i}${k}" type="number" data-x="${i}" data-k="${k}" value="${esc(x[k])}"></label>`).join("")}
+<label>Материал<select id="x${i}m" data-x="${i}" data-k="m">${mats().map(([k,n])=>`<option value="${k}"${k===x.m?" selected":""}>${n}</option>`).join("")}</select></label></div>
+<div class="row"><button class="del" data-a="xdel" data-i="${i}">Убрать деталь</button></div></div>`).join("")}
+<button data-a="xadd">+ Своя деталь</button></div>`}
+const warns=c=>build(c,S).warn.map(w=>`<p class="warn">${esc(w)}</p>`).join("");
+const edgeTxt=p=>p.el||p.ew?`<span class="e">${p.el} дл · ${p.ew} шир (${p.et})</span>`:"нет";
+function vCabs(){if(open&&cabs[open])return editor(open,cabs[open]);
+  projMats(proj.rows,S);const pn=proj.rows.reduce((s,r,i)=>s+pq(i),0);
+  return `<div class="card"><b>Проект «${esc(proj.title)}» из «Просто»</b><div class="sub" style="margin:0">${pn} деталей. Список и количество на вкладке «Детали».</div><div class="row">${Chk("Учитывать в деталях и раскрое","s.useProj",S.useProj!==false)}<label class="full">Загрузить другой отчёт (Excel из «Просто», лист «Общий»)<input type="file" id="xl" accept=".xlsx,.xls"></label><div id="xlmsg" class="sub" style="margin:0"></div></div></div>`+list().map(([id,c])=>`<div class="card"><b>${esc(c.name)}</b>${c.demo?" (пример, замените своими размерами)":""}<div class="sub" style="margin:0">${esc(c.W)} × ${esc(c.H)} × ${esc(c.D)}, ${esc(c.qty)} шт</div><div class="row"><button class="pri" data-a="open" data-id="${id}">Открыть</button><button data-a="copycab" data-id="${id}">Копия</button></div></div>`).join("")
+  +`<button class="pri" data-a="add">+ Добавить шкаф</button>`+settings()}
+function settings(){const used=new Set(total().parts.map(p=>p.m));const m=Object.entries(S.mats).filter(([k])=>used.has(k)).map(([k,x])=>`<h2>${x.n}</h2><div class="grid g3">${F("Лист, длина",k+".L",x.L)}${F("Лист, ширина",k+".W",x.W)}${F("Цена листа, ₸",k+".price",x.price)}${Chk("Есть рисунок, детали не поворачивать",k+".grain",x.grain)}${Chk("Не кроить (заказываю готовыми)",k+".off",x.off)}</div>`).join("");
+  return`<details class="card" style="margin-top:16px" id="set"><summary>Настройки листов и пилы</summary><div class="grid">${F("Толщина плиты","s.t",S.t)}${F("Пропил пилы","s.kerf",S.kerf)}${F("Обрезка края листа","s.trim",S.trim)}${F("Зазор съёмной полки","s.shelfGap",S.shelfGap)}${F("Кромка корпуса","s.eThin",S.eThin)}${F("Кромка фасадов","s.eThick",S.eThick)}${Chk("Вычитать толщину кромки из размера распила","s.edgeDeduct",S.edgeDeduct)}</div>${m}</details>`}
+function grouped(parts){const g=new Map();for(const p of parts){const k=[p.m,p.name,p.cl,p.cw,p.el,p.ew,p.et,p.cab].join("|");if(g.has(k))g.get(k).q+=p.q;else g.set(k,{...p})}return[...g.values()]}
+function exportText(sep){const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return v.replace(/[;\t\r\n"]/g," ")};
+  return[["Материал","Деталь","Шкаф","Длина","Ширина","Кол-во","Кромка по длине","Кромка по ширине","Толщина кромки"],
+  ...grouped(total().parts).map(p=>[S.mats[p.m].n,p.name,p.cab,p.cl,p.cw,p.q,p.el,p.ew,p.el||p.ew?p.et:0])].map(r=>r.map(q).join(sep)).join("\r\n")}
+function vParts(){const T=total(),g=grouped(T.parts);if(!g.length)return`<div class="card">Деталей пока нет. Добавьте шкаф.</div>`;
+  return T.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join("")+Object.entries(S.mats).map(([k,{n}])=>{const a=T.parts.filter(p=>p.m===k);if(!a.length)return"";
+  return`<h2>${n}: ${a.reduce((s,p)=>s+p.q,0)} деталей</h2><div class="card scroll"><table><tr><th>Размер</th><th>Шт</th><th>Кромка</th><th>Деталь</th></tr>${a.map(p=>`<tr><td class="n">${p.cl} × ${p.cw}</td><td class="n">${p.i===undefined?p.q:`<input id="pq${p.i}" data-pq="${p.i}" type="number" inputmode="numeric" style="width:64px" value="${p.q}" aria-label="Количество">`}</td><td>${edgeTxt(p)}</td><td>${esc(p.name)}, ${esc(p.cab)}</td></tr>`).join("")}</table></div>`}).join("")
+  +`<p class="sub">Количество 0 убирает деталь проекта из расчёта. «1 дл» значит кромка на одной стороне по первому размеру, «2 шир» на обеих сторонах по второму. В скобках толщина кромки.</p><div class="row"><button class="pri" data-a="copy">Скопировать для раскроя</button>${dl?'<button data-a="file">Скачать CSV</button>':""}</div><div id="out"></div>`}
+function vHw(){const T=total(),keys=Object.keys(T.hw);if(!T.parts.length)return`<div class="card">Фурнитура появится после добавления шкафа.</div>`;
+  let em={},sum=0;for(const p of T.parts){const m=(p.el*p.l+p.ew*p.w)*p.q/1000;if(m)em[p.et]=(em[p.et]||0)+m}
+  const row=(name,qty,unit)=>{const pr=num(S.prices[name]);sum+=pr*qty;return`<tr><td style="white-space:normal">${esc(name)}</td><td class="n">${qty}${unit}</td><td><input id="pr_${esc(name)}" style="width:84px" type="number" data-price="${esc(name)}" value="${pr||""}" placeholder="₸" aria-label="Цена за единицу"></td></tr>`};
+  const rows=keys.map(k=>row(k,T.hw[k],"")).join("")+Object.entries(em).map(([th,m])=>row("Кромка "+th+" мм",Math.ceil(m*1.1)," м")).join("");
+  let sheets="";for(const[k,M]of Object.entries(S.mats)){if(cut[k]){const c=cut[k].sheets.length;sum+=c*num(M.price);sheets+=`<div>${M.n}: ${c} лист(ов)</div>`}}
+  return(S.useProj!==false?`<p class="sub">Для проекта из «Просто» здесь посчитаны только кромка и листы. Петли, ручки и крепёж считаются для шкафов, добавленных на этой странице.</p>`:"")+`<h2>Фурнитура и кромка</h2><div class="card scroll"><table><tr><th>Что купить</th><th>Сколько</th><th>Цена за 1</th></tr>${rows}</table></div><p class="sub">Кромка посчитана с запасом 10%. Крепёж берите с небольшим запасом.</p><div class="card">${sheets||"Листы попадут в сумму после раскроя на вкладке «Раскрой»."}<div>Итого по введённым ценам</div><div class="big" id="sum">${Math.round(sum).toLocaleString("ru-RU")} ₸</div></div>`}
+function sheetSvg(M,sh,parts){const A=M.L,B=M.W,o=S.trim;
+  return`<svg viewBox="0 0 ${A} ${B}"><rect width="${A}" height="${B}" fill="var(--bg)" stroke="var(--fg)" stroke-width="6"/>${sh.p.map(r=>{const p=parts[r.id],x=r.x+o,y=r.y+o,turn=r.l!==p.cl,fs=Math.max(28,Math.min(64,r.l/7,r.w/2.6));
+  const eh=turn?p.ew:p.el,ev=turn?p.el:p.ew,ln=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--edge)" stroke-width="12"/>`;
+  return`<rect x="${x}" y="${y}" width="${r.l}" height="${r.w}" fill="var(--part)" stroke="var(--fg)" stroke-width="3"/>${eh>0?ln(x,y+8,x+r.l,y+8):""}${eh>1?ln(x,y+r.w-8,x+r.l,y+r.w-8):""}${ev>0?ln(x+8,y,x+8,y+r.w):""}${ev>1?ln(x+r.l-8,y,x+r.l-8,y+r.w):""}<text x="${x+r.l/2}" y="${y+r.w/2+fs/3}" font-size="${fs}" text-anchor="middle" fill="var(--fg)" font-family="monospace">${r.l}×${r.w}</text>`}).join("")}</svg>`}
+function cutResult(){return Object.entries(cut).map(([k,c])=>{const M=S.mats[k],area=M.L*M.W;
+  return`<h2>${M.n}: ${c.sheets.length} лист(ов)</h2><p class="sub">Проверено вариантов: ${c.n.toLocaleString("ru-RU")}. Последний лист занят на ${Math.round(c.sheets.at(-1).a/area*100)}%.</p>${c.sheets.map((s,i)=>`<div class="card"><div class="sub" style="margin:0 0 6px">Лист ${i+1}: занято ${Math.round(s.a/area*100)}%</div>${sheetSvg(M,s,c.parts)}</div>`).join("")}`}).join("")}
+function vCut(){total();const skip=Object.values(S.mats).filter(m=>m.off).map(m=>m.n);return`${skip.length?`<p class="sub">Не кроятся: ${esc(skip.join("; "))}. Включить можно в настройках на вкладке «Шкафы».</p>`:""}<div class="card">Программа перебирает варианты, пока вы не нажмёте «Стоп». Чем дольше ждёте, тем плотнее может получиться.<div class="row"><button class="pri" data-a="run" id="run">${job?"Стоп":"Начать раскрой"}</button><span id="prog"></span></div></div><div id="res">${cutResult()}</div>`}
+function render(){if(tab==="3d"){if(!v3)v3=make3d();const m=$("#main");if(v3.box.parentNode!==m){m.innerHTML="";m.appendChild(v3.box);v3.size()}navBar();return}const v={cabs:vCabs,parts:vParts,hw:vHw,cut:vCut}[tab];const was=$("#set")?.open;$("#main").innerHTML=loaded?v():'<div class="card">Здесь появятся ваши шкафы. Загружаю…</div>';if(was&&$("#set"))$("#set").open=true;navBar()}
+function navBar(){
+  $("#nav").innerHTML=[["3d","3D"],["cabs","Шкафы"],["parts","Детали"],["hw","Фурнитура"],["cut","Раскрой"]].map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join("")}
+function stopCut(){if(!job)return;job.w?.terminate();clearTimeout(job.t);job=null}
+function startCut(){const T=total();cut={};const jobs=[];
+  for(const k in S.mats){const M=S.mats[k];if(M.off)continue;const parts=T.parts.filter(p=>p.m===k),items=[];
+    parts.forEach((p,id)=>{for(let i=0;i<p.q&&items.length<1500;i++)items.push({id,l:p.cl,w:p.cw})});
+    const A=M.L-2*S.trim,B=M.W-2*S.trim,fit=items.filter(i=>(i.l<=A&&i.w<=B)||(!M.grain&&i.w<=A&&i.l<=B));
+    if(fit.length)jobs.push({k,parts,a:[fit,A,B,num(S.kerf),!M.grain]})}
+  if(!jobs.length){$("#prog").textContent="Нет деталей для раскроя.";return}
+  const got=m=>{cut[m.k]={...m.r,parts:jobs.find(j=>j.k===m.k).parts};const now=Date.now();
+    if(tab==="cut"){$("#prog").textContent="Перебрано: "+Object.values(cut).reduce((s,c)=>s+c.n,0).toLocaleString("ru-RU");
+      const sig=Object.values(cut).map(c=>c.sheets.length+":"+c.sheets.at(-1).a).join();if(sig!==job.sig&&now-job.shown>800){job.sig=sig;job.shown=now;$("#res").innerHTML=cutResult()}}};
+  job={shown:0,sig:""};
+  const loop=`onmessage=e=>{const run=(${packer.toString()})();const s=e.data.map(j=>({k:j.k,step:run(...j.a)}));let i=0;const go=()=>{const j=s[i++%s.length];postMessage({k:j.k,r:j.step(200)});setTimeout(go)};go()}`;
+  const inline=()=>{const run=packer(),s=jobs.map(j=>({k:j.k,step:run(...j.a)}));let i=0;const go=()=>{const j=s[i++%s.length];got({k:j.k,r:j.step(60)});job.t=setTimeout(go,20)};go()};
+  try{const w=new Worker(URL.createObjectURL(new Blob([loop],{type:"text/javascript"})));job.w=w;w.onmessage=e=>got(e.data);w.onerror=()=>{w.terminate();job.w=null;inline()};w.postMessage(jobs.map(j=>({k:j.k,a:j.a})))}catch{inline()}
+  $("#run").textContent="Стоп"}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;render();scrollTo(0,0)});
+$("#main").addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b||!loaded)return;const a=b.dataset.a,c=cabs[open];
+  if(a==="run"){if(job){stopCut();b.textContent="Начать заново";$("#res").innerHTML=cutResult()}else startCut();return}
+  if(a==="add"){const id=uid();cabs[id]={...NEWCAB(),at:Date.now()};open=id;save(id)}
+  else if(a==="open")open=b.dataset.id;
+  else if(a==="copycab"){const id=uid(),s=cabs[b.dataset.id];cabs[id]={...structuredClone(s),name:s.name+" (копия)",at:Date.now()};save(id)}
+  else if(a==="back")open=null;
+  else if(a==="del"){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Точно удалить?";return}const id=open;delete cabs[id];open=null;save(id)}
+  else if(a==="xadd"){(c.extra=c.extra||[]).push({name:"Деталь",m:"ldsp",l:600,w:300,q:1,el:1,ew:0});save(open)}
+  else if(a==="xdel"){c.extra.splice(+b.dataset.i,1);save(open)}
+  else if(a==="copy"){const t=exportText("\t");try{await navigator.clipboard.writeText(t);b.textContent="Скопировано"}catch{$("#out").innerHTML="<textarea id='ta' readonly></textarea>";$("#ta").value=t;$("#ta").select()}return}
+  else if(a==="file"){try{await dl.save({filename:"detalirovka.csv",data:"\ufeff"+exportText(";")})}catch{b.textContent="Не скачалось, скопируйте"}return}
+  render();if(a==="open"||a==="add")scrollTo(0,0)});
+$("#main").addEventListener("change",e=>{const el=e.target,c=cabs[open];
+  if(el.id==="xl"){loadXl(el.files[0]);return}
+  if(el.dataset.pq!==undefined){(S.qty=S.qty||{})[el.dataset.pq]=Math.max(0,Math.min(999,Math.round(num(el.value))));save("settings");return}
+  if(el.dataset.price!==undefined){S.prices[el.dataset.price]=num(el.value);const keep=cut;save("settings");cut=keep;refreshSum();return}
+  const k=el.dataset.k;if(!k)return;
+  const v=el.type==="checkbox"?el.checked:el.type==="number"?Math.max(0,Math.min(20000,num(el.value))):el.value;
+  if(el.dataset.x!==undefined){c.extra[+el.dataset.x][k]=v;save(open)}
+  else if(k.startsWith("s.")){S[k.slice(2)]=v;save("settings")}
+  else if(k.includes(".")){const[m,f]=k.split(".");S.mats[m][f]=v;save("settings")}
+  else{const lim={qty:50,sections:8,shelves:20,doors:12,drawers:10,rods:10};c[k]=k in lim?Math.min(lim[k],Math.round(v)):v;if(k in lim)el.value=c[k];save(open)}
+  if(c&&open){$("#view").innerHTML=front(c);$("#warns").innerHTML=warns(c)}});
+async function loadXl(file){const msg=t=>{const m=$("#xlmsg");if(m)m.textContent=t};if(!file||!loaded)return;
+  try{const wb=XLSX.read(await file.arrayBuffer()),ws=wb.Sheets["Общий"]||wb.Sheets[wb.SheetNames[0]];
+    const rows=parseReport(XLSX.utils.sheet_to_json(ws,{header:1,range:"A1:K3000"}));
+    if(!rows.length){msg("Деталей не нашлось. Нужен отчёт «Просто» с листом «Общий».");return}
+    proj={title:file.name.replace(/\.xlsx?$/i,""),rows};S.qty={};S.useProj=true;save("project");save("settings");render()}
+  catch{msg("Файл не прочитался. Проверьте, что это Excel из «Просто».")}}
+function refreshSum(){const T=total();let sum=0;document.querySelectorAll("[data-price]").forEach(i=>{const q=num(i.closest("tr").children[1].textContent.replace(/[^\d]/g,""));sum+=q*num(i.value)});
+  for(const k in cut)sum+=cut[k].sheets.length*num(S.mats[k].price);const s=$("#sum");if(s)s.textContent=Math.round(sum).toLocaleString("ru-RU")+" ₸"}
+/* размер из отчёта для нажатой двери или ящика */
+function fromReport(label){const[a,b]=label.match(/\d+/g).map(Number),near=(x,y)=>Math.abs(x-y)<=4;
+  const hit=proj.rows.filter(r=>(!COLORS[r[7]]||/фасад/i.test(r[0]))&&((near(r[1],a)&&near(r[3],b))||(near(r[1],b)&&near(r[3],a))));
+  return hit.length?"Такие размеры есть в Excel: "+hit.map(r=>`${r[1]} × ${r[3]} × ${r[5]} мм, ${r[6]} шт (${r[0]})`).join("; "):label+" мм. Это размер модели на глаз, в Excel такого нет."}
+/* 3D-модель по фото из PRO100: x вправо, y вверх, z к зрителю, миллиметры */
+let v3=null;
+function make3d(){
+  const box=document.createElement("div");
+  box.innerHTML=`<div class="chips">${["Всё","Шкаф 1","ТВ-зона","Шкаф 2","Кухня"].map((n,i)=>`<button data-v="${i}" aria-pressed="${!i}">${n}</button>`).join("")}</div><div id="cv" style="height:60vh;min-height:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none"></div><p class="sub" id="info" style="margin-top:8px">Нажмите на дверь или ящик, чтобы открыть. Один палец вращает, два приближают и двигают.</p><div class="row"><button class="pri" data-all="1">Открыть всё</button><button data-all="0">Закрыть всё</button></div><p class="sub">Это примерная модель по вашему фото. Расположение и глубины подобраны на глаз, распил считайте по вкладке «Детали».</p>`;
+  const host=box.querySelector("#cv"),info=box.querySelector("#info");
+  if(!window.THREE){host.textContent="3D не загрузилось. Проверьте интернет и обновите страницу.";return{box,size(){}}}
+  let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch{host.textContent="Этот браузер не поддерживает 3D.";return{box,size(){}}}
+  R.setPixelRatio(Math.min(2,devicePixelRatio||1));host.appendChild(R.domElement);
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xdde3e8);
+  const cam=new THREE.PerspectiveCamera(40,1,50,80000);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x777777,.85));const sun=new THREE.DirectionalLight(0xffffff,.35);sun.position.set(2000,5000,6000);sc.add(sun);
+  const WHITE=0xf4f4f1,WOOD=0xd9b07c,DARK=0xb06a30,GREEN=0x1f6b35,TEAL=0x9fd6c8,WARM=0xe8c25a;
+  const mats={},M=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+  const lines=new THREE.LineBasicMaterial({color:0x333333});
+  const B=(x,y,z,w,h,d,c,parent=sc)=>{const g=new THREE.BoxGeometry(w,h,d),m=new THREE.Mesh(g,M(c));m.position.set(x+w/2,y+h/2,z+d/2);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),lines));parent.add(m);return m};
+  const moving=[];
+  /* открытый корпус: бока, дно, крышка, задняя стенка, полки */
+  const body=(x,y,w,h,d,c,sh=0,z=0)=>{B(x,y,z,16,h,d,c);B(x+w-16,y,z,16,h,d,c);B(x+16,y,z,w-32,16,d,c);B(x+16,y+h-16,z,w-32,16,d,c);B(x+16,y+16,z,w-32,h-32,4,c);
+    for(let i=1;i<=sh;i++)B(x+16,y+h*i/(sh+1),z+4,w-32,16,d-24,c)};
+  const door=(x,y,w,h,z,c,left=true)=>{const p=new THREE.Group();p.position.set(left?x:x+w,y,z);sc.add(p);
+    B(left?1.5:-w+1.5,1.5,0,w-3,h-3,18,c,p);B(left?w-45:-w+30,h>1000?900:h/2-60,18,14,Math.min(160,h-20),14,0x555555,p);
+    moving.push({o:p,t:0,v:0,set:v=>p.rotation.y=(left?-1:1)*v*1.75,name:`Дверь ${Math.round(h)} × ${Math.round(w)}`})};
+  const drawer=(x,y,w,h,d,z,c)=>{const g=new THREE.Group();g.position.set(x,y,z);sc.add(g);
+    B(1.5,1.5,0,w-3,h-3,18,c,g);B(w/2-70,h-45,18,140,12,14,0x555555,g);
+    B(30,25,-d+60,w-60,6,d-60,WOOD,g);B(30,25,-d+60,16,h-70,d-60,WOOD,g);B(w-46,25,-d+60,16,h-70,d-60,WOOD,g);B(46,25,-d+60,w-92,h-70,16,WOOD,g);
+    moving.push({o:g,t:0,v:0,set:v=>g.position.z=z+v*(d-120),name:`Ящик ${Math.round(h)} × ${Math.round(w)}`})};
+  const run=(x,y,ws,h,z,c)=>ws.forEach((w,i)=>{door(x,y,w,h,z,c,i%2===0);x+=w});
+  const tall=(x,ws,up,d)=>{let a=x;ws.forEach(w=>{body(a,80,w,2132,d,WHITE,3);body(a,2212,w,up,d,WHITE);a+=w});
+    B(x,0,0,a-x,80,d-30,WHITE);run(x,80,ws,2132,d,WHITE);run(x,2212,ws,up,d,WHITE)};
+  /* шкаф 1 */
+  tall(0,[460,460,457,457],647,550);
+  /* ТВ-зона */
+  body(2350,0,540,2376,371,DARK,4);
+  B(2890,0,0,2620,30,400,DARK);[0,1,2,3,4,5].forEach(i=>{body(2890+i*436,30,436,300,400,WHITE);drawer(2890+i*436,30,436,300,400,400,WHITE)});
+  B(2890,330,0,2620,18,420,DARK);
+  body(2950,640,880,590,280,WOOD);run(2950,640,[440,440],590,280,GREEN);
+  body(3920,750,567,1425,283,WOOD,3);run(3920,750,[283,284],1425,283,TEAL);
+  body(4600,860,700,240,300,WOOD);drawer(4600,860,700,240,300,300,WHITE);
+  /* шкаф 2: две двери, ниша с подсветкой, четыре двери */
+  const X=5900;tall(X,[446,446],447,550);
+  body(X+892,80,380,2579,550,WARM,0);[0,300,600].forEach(y=>B(X+908,96+y,4,348,16,520,WARM));B(X+1082,96,4,16,600,520,WARM);
+  B(X+892,0,0,380,80,520,WHITE);
+  tall(X+1272,[447,447,448,446],447,550);
+  /* кухня: колонна слева */
+  const K=9800;B(K,0,0,1310,80,520,WHITE);
+  [0,437,874].forEach((a,i)=>{body(K+a,80,436,718,565,WHITE,1);door(K+a,80,436,718,565,WHITE,i%2===0)});
+  body(K,798,560,900,565,WOOD,2);B(K+280,798,4,16,450,540,WOOD);
+  body(K,1698,560,750,565,WHITE,1);door(K,1698,560,750,565,WHITE);
+  body(K,2448,620,397,565,WHITE);door(K,2448,620,397,565,WHITE);
+  body(K+560,798,750,1650,371,WARM,0);B(K+927,814,4,16,1618,350,DARK);
+  /* нижний ряд */
+  let a=K+1310;B(a,0,0,3400,80,520,WHITE);
+  [409,597,436,436,436,436,436].forEach((w,i)=>{body(a,80,w,718,545,WHITE,i===1?0:1);
+    if(i===1){[[0,344],[344,200],[544,174]].forEach(([y,h])=>drawer(a,80+y,w,h,545,545,WHITE))}else door(a,80,w,718,565,WHITE,i%2===0);a+=w});
+  B(K+1310,798,0,a-K-1310,38,600,0xcfd2d4);B(K+1310,836,0,a-K-1310,562,16,0xc9ced3);
+  /* верхние ряды */
+  a=K+1310;[397,397,461,409,347,347,497,497].forEach((w,i)=>{body(a,1398,w,750,350,WHITE,1);body(a,2148,w,397,350,WHITE);
+    door(a,1398,w,750,350,WHITE,i%2===0);door(a,2148,w,397,350,WHITE,i%2===0);a+=w});
+  B(a,0,0,30,2545,900,WOOD);
+  const beam=B(K+600,2850,0,420,330,1900,WOOD);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(19000,7000),M(0xb9bfc5));floor.rotation.x=-Math.PI/2;floor.position.set(7200,-2,2000);sc.add(floor);
+  /* камера */
+  const views=[[0,a+30],[0,1900],[2350,5300],[X,X+3060],[K,a+30]];
+  const T=new THREE.Vector3();let yaw=0,pit=.12,dist=9000,cur=0;
+  const draw=()=>{cam.position.set(T.x+dist*Math.sin(yaw)*Math.cos(pit),T.y+dist*Math.sin(pit),T.z+dist*Math.cos(yaw)*Math.cos(pit));cam.lookAt(T);R.render(sc,cam)};
+  const fit=i=>{cur=i;const[x0,x1]=views[i];T.set((x0+x1)/2,1400,300);const t=Math.tan(20*Math.PI/180);
+    dist=Math.max((x1-x0+300)/2/(t*cam.aspect),3400/2/t)+600;yaw=0;pit=.12;draw()};
+  const size=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w)return;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";const first=!size.done;cam.aspect=w/h;cam.updateProjectionMatrix();if(first){size.done=1;fit(cur)}else draw()};
+  let anim=0;const tick=()=>{let live=false;for(const m of moving){if(Math.abs(m.t-m.v)>.001){m.v+=(m.t-m.v)*.18;live=true}else m.v=m.t;m.set(m.v)}draw();anim=live?requestAnimationFrame(tick):0};
+  const go=()=>{if(!anim)anim=requestAnimationFrame(tick)};
+  const P=new Map();let moved=0,pinch=null;const ray=new THREE.Raycaster();
+  const two=()=>{const[p,q]=[...P.values()];return{d:Math.hypot(p.x-q.x,p.y-q.y),x:(p.x+q.x)/2,y:(p.y+q.y)/2}};
+  host.addEventListener("pointerdown",e=>{try{host.setPointerCapture(e.pointerId)}catch{}if(!P.size)moved=0;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===2){pinch=two();moved=99}});
+  host.addEventListener("pointermove",e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+    if(P.size===2){const n=two(),k=dist/host.clientHeight*.75;dist=Math.min(40000,Math.max(800,dist*pinch.d/Math.max(1,n.d)));T.x-=(n.x-pinch.x)*k;T.y+=(n.y-pinch.y)*k;pinch=n}
+    else if(moved>8){yaw-=dx*.006;pit=Math.max(-.1,Math.min(1.2,pit+dy*.005))}draw()});
+  const up=e=>{if(!P.delete(e.pointerId)||e.type!=="pointerup"||moved>8||P.size)return;const r=host.getBoundingClientRect();
+    ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
+    const hit=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh);if(!hit)return;
+    let o=hit.object;while(o){const m=moving.find(m=>m.o===o);if(m){m.t=m.t?0:1;info.textContent=fromReport(m.name);go();return}o=o.parent}};
+  host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
+  host.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(40000,Math.max(800,dist*(e.deltaY>0?1.1:.9)));draw()},{passive:false});
+  box.addEventListener("click",e=>{const v=e.target.closest("[data-v]"),all=e.target.closest("[data-all]");
+    if(v){fit(+v.dataset.v);box.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b===v))}
+    if(all){moving.forEach(m=>m.t=+all.dataset.all);go()}});
+  addEventListener("resize",size);
+  return{box,size,open:go};
+}
+(async()=>{
+  let cached=null;try{cached=JSON.parse(localStorage.getItem("raskroy"))}catch{}
+  
+  const offline=msg=>{if(loaded)return;S=mergeSet(cached?.S);cabs=cached?.cabs||{};proj=cached?.proj||BASE;loaded=true;say(msg);render()};
+  render();
+  if(!window.claude?.use){offline("Сохраняется на этом устройстве.");return}
+  const slow=setTimeout(()=>offline("Облако не отвечает, показана копия с этого устройства."),10000);
+  const[db,user,d]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("downloads")]);dl=d;
+  const id=user&&await user.id();
+  if(!db||!id){clearTimeout(slow);offline("Сохраняется только на этом устройстве.");render();return}
+  col=db.collection("data/users/"+id);
+  col.onSnapshot(snap=>{clearTimeout(slow);
+    const next={};let st=null,pr=null;snap.docs.forEach(x=>{const v=structuredClone(x.data());if(x.id==="settings")st=v;else if(x.id==="project")pr=v;else next[x.id]=v});
+    for(const k of dirty){if(k==="settings")st=S;else if(k==="project")pr=proj;else if(cabs[k])next[k]=cabs[k];else delete next[k]}
+    S=mergeSet(st);cabs=next;proj=pr||BASE;
+    loaded=true;say(dirty.size?"Сохраняю…":"Сохраняется в вашем аккаунте.");
+    if(!document.activeElement?.matches("input,select")&&!job)render()},
+  ()=>{clearTimeout(slow);col=null;offline("Облако недоступно, сохраняется на этом устройстве.")});
+})();
+</script>
