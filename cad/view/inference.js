@@ -21,7 +21,7 @@ export function infer(view,g,e,{anchor,lock,step}={}){
   const r=view.canvas.getBoundingClientRect(),m={x:e.clientX-r.left,y:e.clientY-r.top},px=e.pointerType==="touch"?20:10,rr=ray(view,e);
   const near=list=>list.map(p=>{const s=screen(view,p);return{p,d:Math.hypot(s.x-m.x,s.y-m.y)}}).filter(o=>o.d<px).sort((a,b)=>a.d-b.d)[0]?.p;
   let res=null,p;
-  if(p=near([new THREE.Vector3(),...guidePoints(g),...Object.keys(g.v).map(i=>pt(g,i))]))res={p,type:"end",label:"Конечная точка"};
+  if(p=near([new THREE.Vector3(),...(view.corners??[]),...guidePoints(g),...Object.keys(g.v).map(i=>pt(g,i))]))res={p,type:"end",label:"Конечная точка"};
   else if(p=near(Object.values(g.e).map(x=>pt(g,x.a).add(pt(g,x.b)).multiplyScalar(.5))))res={p,type:"mid",label:"Середина"};
   else{const ed=hitEdge(view,g,e,px),f=!ed&&hitFace(view,g,e);if(ed)res={p:ed.p,type:"edge",label:"На ребре"};else if(f)res={p:f.p,type:"face",label:"На грани",normal:f.f.n}}
   const axisRes=(a,q)=>({p:q,type:"axis",axis:a,label:`По оси ${a.toUpperCase()}`});

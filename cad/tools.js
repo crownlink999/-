@@ -4,6 +4,7 @@ import {addSegment,removeEdges,faces,pt} from "./core/geometry.js";
 import {openShape} from "./shape2d.js";
 import {infer,screen,hitEdge,hitFace,hitGuide,AXIS,COLOR} from "./view/inference.js";
 import {fmt} from "./core/units.js";
+import {makeParts,PARTS} from "./parts.js";
 import {makeOps,OPS} from "./ops3.js";
 const MARK={end:["#1fa33a","50%",0],mid:["#19b7d4","50%",0],edge:["#d32f2f","0",0],face:["#1e63d0","0",45]};
 export function makeTools({view,model,stack,selection,say,refresh}){
@@ -12,11 +13,11 @@ export function makeTools({view,model,stack,selection,say,refresh}){
   tip.style.cssText="position:absolute;margin:12px;padding:1px 5px;background:#fffd;color:#111;border:1px solid #999;border-radius:4px;font-size:11px;pointer-events:none;display:none;white-space:nowrap";
   host.append(mark,tip);
   const preview=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x111111,depthTest:false}));preview.renderOrder=9;preview.frustumCulled=false;view.scene.add(preview);
-  let ops,tool="select",anchor=null,cur=null,lock=null,normal=null,last=null;
+  let ops,parts,tool="select",anchor=null,cur=null,lock=null,normal=null,last=null;
   const g=()=>model.data.geo,step=()=>model.data.settings.step;
   const edit=(label,fn)=>{const before=g(),after=structuredClone(before);fn(after);const set=x=>{model.data.geo=x;model.emit()};stack.run({label,do:()=>set(after),undo:()=>set(before)})};
   const draw=pts=>{preview.geometry.dispose();preview.geometry=new THREE.BufferGeometry().setFromPoints(pts);view.render()};
-  function reset(){ops?.reset();anchor=cur=normal=lock=null;mark.style.display=tip.style.display="none";preview.material.color.set(0x111111);draw([])}
+  function reset(){parts?.reset();ops?.reset();anchor=cur=normal=lock=null;mark.style.display=tip.style.display="none";preview.material.color.set(0x111111);draw([])}
   // оси прямоугольника и круга по нормали плоскости
   const uv=n=>Math.abs(n.y)>.9?[AXIS.x,AXIS.z]:Math.abs(n.z)>.9?[AXIS.x,AXIS.y]:Math.abs(n.x)>.9?[AXIS.z,AXIS.y]:(u=>[u,n.clone().cross(u).normalize()])(AXIS.y.clone().cross(n).normalize());
   const rect=(a,du,dv)=>{const[u,v]=uv(normal);return[a,a.clone().addScaledVector(u,du),a.clone().addScaledVector(u,du).addScaledVector(v,dv),a.clone().addScaledVector(v,dv),a]};
@@ -24,7 +25,9 @@ export function makeTools({view,model,stack,selection,say,refresh}){
   const size=()=>{const[u,v]=uv(normal),d=cur.clone().sub(anchor);return[d.dot(u),d.dot(v)]};
   const shape=()=>tool==="line"?[anchor,cur]:tool==="rectangle"?rect(anchor,...size()):circle(anchor,anchor.distanceTo(cur));
   ops=makeOps({view,model,say,edit:(l,f)=>edit(l,f),draw,tip});
+  parts=makeParts({view,model,stack,selection,say,draw,tip,editGeo:edit});
   function hover(e){
+    if(PARTS.includes(tool))return parts.hover(tool,e);
     if(OPS.includes(tool))return ops.hover(tool,e);
     if(!["line","rectangle","circle"].includes(tool))return;
     const i=infer(view,g(),e,{anchor,lock:tool==="line"?lock:null,step:step()});last=i;cur=i.p;
@@ -42,6 +45,7 @@ export function makeTools({view,model,stack,selection,say,refresh}){
     else{if(tool==="rectangle"&&size().some(v=>Math.abs(v)<1))return;finish(shape(),tool==="circle"?"Круг":"Прямоугольник",tool==="circle");reset();say("Готово.")}
   }
   function click(e){
+    if(PARTS.includes(tool))return parts.click(tool,e);
     if(OPS.includes(tool))return ops.click(tool,e);
     if(tool==="eraser")return erase(e);
     if(tool==="select")return pick(e);
@@ -53,7 +57,7 @@ export function makeTools({view,model,stack,selection,say,refresh}){
     const ed=hitEdge(view,g(),e,e.pointerType==="touch"?18:8),f=!ed&&hitFace(view,g(),e),block=!ed&&!f?view.pick(e):null;
     const id=ed?"e:"+ed.id:f?"f:"+f.f.key:block;
     if(!(e.shiftKey||e.ctrlKey))selection.clear();
-    if(id!==null)selection.has(id)?selection.delete(id):selection.add(id);
+    if(id!==null){const grp=model.block(id)?.group,ids=grp&&!selection.has(id)?model.data.blocks.filter(b=>b.group===grp).map(b=>b.id):[id],off=selection.has(id);ids.forEach(i=>off?selection.delete(i):selection.add(i))}
     refresh();
   }
   function erase(e){const ed=hitEdge(view,g(),e,e.pointerType==="touch"?18:8);const gi=hitGuide(view,g(),e,e.pointerType==="touch"?18:8);if(ed)edit("Ластик",x=>removeEdges(x,[ed.id]));else if(gi!==null)edit("Ластик",x=>x.guides.splice(gi,1));else{const id=view.pick(e);if(id!==null)stack.run(model.removeBlocks([id]))}}
@@ -61,6 +65,7 @@ export function makeTools({view,model,stack,selection,say,refresh}){
     stack.transaction("Удалить",()=>{if(edges.length||fs.length)edit("Удалить",x=>{fs.forEach(k=>x.hidden[k]=1);removeEdges(x,edges)});if(blocks.length)stack.run(model.removeBlocks(blocks))});selection.clear();refresh()}
   /** числа из поля «Измерения» */
   function value(n){
+    if(PARTS.includes(tool))return parts.value(tool,n);
     if(OPS.includes(tool))return ops.value(tool,n);
     if(!anchor||!cur||!n.every(Number.isFinite))return false;
     if(tool==="line"){const d=cur.clone().sub(anchor);if(!d.length())return false;cur=anchor.clone().add(d.setLength(n[0]))}
@@ -68,7 +73,7 @@ export function makeTools({view,model,stack,selection,say,refresh}){
     else cur=anchor.clone().addScaledVector(uv(normal)[0],Math.abs(n[0]));
     commit();return true;
   }
-  return{hover,click,erase,remove,value,reset,get busy(){return!!anchor||ops.busy},shape(){openShape({model,selection,say,edit})},set(id){tool=id;reset()},
-    lock(a){if(!anchor||tool!=="line")return;lock=lock===a?null:a;say(lock?`Заблокирована ось ${lock.toUpperCase()}.`:"Блокировка снята.")},
+  return{hover,click,erase,remove,value,reset,array:r=>tool==="move"&&parts.array(r),get busy(){return!!anchor||ops.busy||parts.busy},shape(){openShape({model,selection,say,edit})},set(id){tool=id;reset()},
+    lock(a){if(tool==="move")return parts.lock(a);if(!anchor||tool!=="line")return;lock=lock===a?null:a;say(lock?`Заблокирована ось ${lock.toUpperCase()}.`:"Блокировка снята.")},
     shift(down){if(down&&!lock&&last?.axis)lock=last.axis;else if(!down)lock=null}};
 }

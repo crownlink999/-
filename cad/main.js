@@ -6,6 +6,7 @@ import {Viewport} from "./view/viewport.js";
 import {buildShell} from "./ui/shell.js";
 import {renderPanels} from "./ui/panels.js";
 import {TOOLS,OVERFLOW} from "./spec.js";
+import {renderStructure} from "./parts.js";
 import {makeTools} from "./tools.js";
 
 buildShell(document.getElementById("app"));
@@ -21,7 +22,7 @@ const tools=makeTools({view,model,stack,selection,say,refresh:()=>refresh()});
 
 function refresh(){
   for(const id of[...selection])if(typeof id==="number"?!model.block(id):id.startsWith("e:")&&!model.data.geo.e[id.slice(2)])selection.delete(id);
-  view.sync(model.data,selection);renderPanels(model.data,selection,cam);
+  view.sync(model.data,selection);renderPanels(model.data,selection,cam);renderStructure(model.data,selection);
   if(document.activeElement!==$("modelName"))$("modelName").value=model.data.name;
   status();
 }
@@ -88,6 +89,7 @@ function commitVCB(){
   const r=parseVCB(vcb.value),text=vcb.value;vcb.value="";vcb.blur();
   if(!r){say(`Не понял «${text}». Примеры: 800 или 800,520`);return}
   if(tool.id==="zoom"&&r.type==="values"){cam.setFov(r.values[0]);renderPanels(model.data,selection,cam);say(`Угол обзора ${Math.round(cam.fov)}°`);return}
+  if(r.type==="array"&&tools.array(r))return;
   if(r.type==="values"&&tools.value(r.values))return;
   const b=model.block(lastBlock);
   if(b&&r.type==="values"&&r.values.every(v=>v>0)){const keys=["w","d","h"],id=b.id;
