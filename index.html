@@ -309,7 +309,7 @@ function cutResult(){return Object.entries(cut).map(([k,c])=>{const M=S.mats[k],
 function vCut(){total();const skip=Object.values(S.mats).filter(m=>m.off).map(m=>m.n);return`${skip.length?`<p class="sub">Не кроятся: ${esc(skip.join("; "))}. Включить можно в настройках на вкладке «Шкафы».</p>`:""}<div class="card">Программа перебирает варианты, пока вы не нажмёте «Стоп». Чем дольше ждёте, тем плотнее может получиться.<div class="row"><button class="pri" data-a="run" id="run">${job?"Стоп":"Начать раскрой"}</button><span id="prog"></span></div></div><div id="res">${cutResult()}</div>`}
 function render(){document.body.classList.toggle("v3d",tab==="3d");if(tab==="3d"){if(!v3)v3=make3d();const m=$("#main");if(v3.box.parentNode!==m){m.innerHTML="";m.appendChild(v3.box);v3.size()}v3.sync();navBar();return}const v={cabs:vCabs,parts:vParts,hw:vHw,cut:vCut}[tab];const was=$("#set")?.open;$("#main").innerHTML=loaded?v():'<div class="card">Здесь появятся ваши шкафы. Загружаю…</div>';if(was&&$("#set"))$("#set").open=true;navBar()}
 function navBar(){
-  $("#nav").innerHTML=[["3d","3D"],["cabs","Шкафы"],["parts","Детали"],["hw","Фурнитура"],["cut","Раскрой"]].map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join("")}
+  $("#nav").innerHTML=[["3d","3D"],["cabs","Шкафы"],["parts","Детали"],["hw","Фурнитура"],["cut","Раскрой"]].map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join("")+`<button onclick="location.href='cad.html'">CAD β</button>`}
 function stopCut(){if(!job)return;job.w?.terminate();clearTimeout(job.t);job=null}
 function startCut(){const T=total();cut={};const jobs=[];
   for(const k in S.mats){const M=S.mats[k];if(M.off)continue;const parts=T.parts.filter(p=>p.m===k),items=[];
@@ -445,7 +445,7 @@ function make3d(){
   const world=m=>{const v=val(m),o=off(m);return{x:v.x+o.x,y:v.y+o.y,z:v.z+o.z}};
   const low=list=>{const b={x:Infinity,y:Infinity,z:Infinity};list.forEach(m=>{const p=world(m);for(const k in b)b[k]=Math.min(b[k],p[k])});return b};
   /* свойства деталей */
-  const q=s=>box.querySelector(s),sel=new Set(),hl={},dlg=q("#dlg");let edit=true,multi=false,tab=0;const hist=[],added=[];
+  const q=s=>box.querySelector(s),sel=new Set(),hl={},dlg=q("#dlg");let edit=true,multi=false,tab=0;const hist=[],redo=[],added=[];
   const Mh=c=>hl[c]||(hl[c]=new THREE.MeshLambertMaterial({color:c,emissive:0x1d4f91}));
   const CL={"":[null,"не менять"],"001":[WHITE,"001 ЛДСП белый",16],"007":[DARK,"007 ЛДСП Бунратти",16],"458":[0xe9e2d0,"458",16],"005":[0xc9a77a,"005 ДВП",3],wood:[WOOD,"Светлое дерево"],green:[GREEN,"Зелёный"],teal:[TEAL,"Бирюзовый"],gray:[0xbfc3c7,"Серый МДФ"],dark:[0x3a3d42,"Графит МДФ"]};
   const val=m=>({name:"Деталь "+(m.userData.id+1),el:0,ew:0,rep:true,...m.userData.base,...(S.m3d||{})[m.userData.id]});
@@ -459,7 +459,7 @@ function make3d(){
     parts.forEach(m=>{const v=val(m),gone=added.indexOf(m)>=add.length;const key=JSON.stringify({x:v.x,y:v.y,z:v.z,w:v.w,h:v.h,d:v.d,c:v.c});
     if(key!==m.userData.cur){m.userData.cur=key;m.geometry.dispose();m.geometry=new THREE.BoxGeometry(v.w,v.h,v.d);const e=m.children[0];e.geometry.dispose();e.geometry=new THREE.EdgesGeometry(m.geometry);m.position.set(v.x+v.w/2,v.y+v.h/2,v.z+v.d/2);m.children.slice(1).forEach(k=>k.position.set(k.userData.side*(v.w/2-26.5),108.5-v.h/2+(v.h-217)*k.userData.f,-v.d/2-7))}paint(m);if(gone&&added.includes(m))m.visible=false});
     moving.forEach(n=>n.set(n.v*n.v*(3-2*n.v)));room()};
-  const state=()=>JSON.stringify([S.m3d||{},S.add||[],S.ovr||{},S.groups||[]]),EMPTY='[{},[],{},[]]',snap=()=>hist.push(state());
+  const state=()=>JSON.stringify([S.m3d||{},S.add||[],S.ovr||{},S.groups||[]]),EMPTY='[{},[],{},[]]',snap=()=>{hist.push(state());redo.length=0};
   const mark=()=>{const d=state()!==(S.ver||EMPTY),b=box.querySelector('[data-f="save"]');if(b){b.classList.toggle("pri",d);b.querySelector("small").textContent=d?"сохранить!":"сохранено"}};
   const load=j=>{[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(j);sel.clear();dlg.hidden=true};
   const files=e=>{const k=e.target.closest("[data-f]")?.dataset.f;if(!k||!loaded)return;unex();
@@ -526,12 +526,13 @@ function make3d(){
     save("settings");sync();sel.clear();ids.forEach(i=>parts[i]&&sel.add(parts[i]));parts.forEach(paint);draw();mark();info.textContent="Копия стоит справа. Её можно сразу двигать."};
   const tool=t=>{if(!t)return;unex();if(t==="rot"){if(!sel.size){info.textContent="Сначала выберите деталь.";return}snap();const all={...S.m3d};sel.forEach(m=>{const v=val(m),id=m.userData.id;if(!v.lock&&m.parent===sc)all[id]={...all[id],w:v.d,d:v.w,x:Math.max(0,Math.round(v.x+(v.w-v.d)/2)),z:Math.max(0,Math.round(v.z+(v.d-v.w)/2))}});S.m3d=all;return done("Повёрнуто на 90°.")}if(t==="multi"){multi=!multi;q('[data-t="multi"]').classList.toggle("pri",multi);return}
     if(t==="close"){dlg.hidden=true;return}if(t==="xls")return report();if(!loaded)return;
-    if(t==="undo"){const h=hist.pop();if(h){[S.m3d,S.add,S.ovr,S.groups]=JSON.parse(h);sel.clear();dlg.hidden=true;done("Отменено.")}return}
+    if(t==="undo"||t==="redo"){const u=t==="undo",h=(u?hist:redo).pop();if(h){(u?redo:hist).push(state());load(h);done(u?"Отменено.":"Вернул.")}return}
     if(t==="add"){snap();S.add=[...(S.add||[]),{x:0,y:0,z:700,w:600,h:400,d:16,c:WHITE}];done("Деталь 600×400×16 добавлена слева спереди.");sel.clear();sel.add(added[S.add.length-1]);parts.forEach(paint);draw();return moveMode?undefined:show()}
     if(!sel.size){info.textContent="Сначала нажмите на деталь в модели, потом эту кнопку.";return}
     if(t==="props")return show();if(t==="ok")return apply();snap();const ids=[...sel].map(m=>m.userData.id),all={...S.m3d};
     if(t==="group"||t==="ungroup"){S.groups=(S.groups||[]).map(g=>g.filter(i=>!ids.includes(i))).filter(g=>g.length>1);if(t==="group"&&ids.length>1)S.groups.push(ids);return done(t==="group"?"Сгруппировано.":"Разгруппировано.")}
     if(t==="copy")return copy();
+    if(t==="del")[...sel].forEach(m=>{if(m.parent!==sc&&m===m.parent.children[0])m.parent.children.forEach(x=>{if(!ids.includes(x.userData.id))ids.push(x.userData.id)})});
     ids.forEach(i=>{if(t==="del"&&!all[i]?.lock)all[i]={...all[i],del:true};if(t==="reset")delete all[i]});if(t==="reset")matches().forEach(i=>delete S.ovr?.[i]);S.m3d=all;sel.clear();dlg.hidden=true;done()};
   box.addEventListener("click",e=>{const pg=e.target.closest("[data-pg]");if(pg){tab=+pg.dataset.pg;dlg.querySelectorAll("[data-page]").forEach(d=>d.hidden=+d.dataset.page!==tab);dlg.querySelectorAll("[data-pg]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.pg===tab));return}tool(e.target.closest("[data-t]")?.dataset.t)});
   /* компактные значки, разнесённый вид, прозрачность, виды */
@@ -638,6 +639,23 @@ function make3d(){
   host.addEventListener("pointerup",up);host.addEventListener("pointercancel",up);
   host.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(40000,Math.max(800,dist*(e.deltaY>0?1.1:.9)));draw()},{passive:false});
   const nudge=(a,k)=>{unex();if(!sel.size){info.textContent="Сначала нажмите на деталь.";return}const g=begin(),d=new THREE.Vector3();d[a]=k*(num(q("#step").value)||10);place(g,d);commit(g)};
+  /* клавиатура (по месту клавиши, поэтому работает и в русской раскладке) */
+  let clip=[];
+  addEventListener("keydown",e=>{if(!box.isConnected||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    const c=e.ctrlKey||e.metaKey,k=e.code,press=s=>box.querySelector(s)?.click();let ok=true;
+    if(c&&k==="KeyZ")tool(e.shiftKey?"redo":"undo");else if(c&&k==="KeyY")tool("redo");
+    else if(c&&k==="KeyC"){clip=[...sel];info.textContent=clip.length?"Скопировано. Ctrl+V вставит копию.":"Сначала выберите деталь."}
+    else if(c&&k==="KeyV"){if(clip.length){sel.clear();clip.forEach(m=>sel.add(m));tool("copy")}}
+    else if(c&&k==="KeyD"){if(sel.size)tool("copy")}
+    else if(c&&k==="KeyA"){unex();sel.clear();parts.forEach(m=>{if(seen(m))sel.add(m)});parts.forEach(paint);draw();info.textContent=`Выбрано всё: ${sel.size}`}
+    else if(c&&k==="KeyS")press('.head [data-f="save"]');
+    else if(c||e.altKey)ok=false;
+    else if(k==="Delete"||k==="Backspace")tool("del");
+    else if(k==="Escape"){sel.clear();parts.forEach(paint);dlg.hidden=true;draw();info.textContent="Выделение снято."}
+    else if(k==="KeyM")press('[data-mode="move"]');else if(k==="Space")press('[data-mode="props"]');
+    else if(k==="KeyH")press("[data-pan]");else if(k==="KeyT")press('[data-x="rul"]');else if(k==="KeyQ")tool("rot");
+    else ok=false;
+    if(ok)e.preventDefault()});
   addEventListener("keydown",e=>{const k={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",1],ArrowDown:["y",-1],PageUp:["z",-1],PageDown:["z",1]}[e.key];if(moveMode&&k&&box.isConnected&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();nudge(...k)}});
   box.addEventListener("click",e=>{const nb=e.target.closest("[data-n]");if(nb){const[a,k]=nb.dataset.n.split(",");nudge(a,+k)}
     const fl=e.target.closest("[data-floor]");if(fl){floorDrag=!floorDrag;fl.innerHTML=ico(floorDrag?"▱":"▯",floorDrag?"по полу":"по стене");fl.classList.toggle("pri",floorDrag)}});
