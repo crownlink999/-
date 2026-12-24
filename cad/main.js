@@ -6,6 +6,7 @@ import {Viewport} from "./view/viewport.js";
 import {buildShell} from "./ui/shell.js";
 import {renderPanels} from "./ui/panels.js";
 import {TOOLS,OVERFLOW} from "./spec.js";
+import {makeTools} from "./tools.js";
 
 buildShell(document.getElementById("app"));
 const $=id=>document.getElementById(id);
@@ -16,9 +17,10 @@ let view;
 try{view=new Viewport($("view"))}catch(e){$("view").innerHTML='<p class="err">3D не запустилось: браузер не поддерживает WebGL.</p>';throw e}
 const cam=view.cam;
 const say=t=>$("prompt").textContent=t;
+const tools=makeTools({view,model,stack,selection,say,refresh:()=>refresh()});
 
 function refresh(){
-  for(const id of[...selection])if(!model.block(id))selection.delete(id);
+  for(const id of[...selection])if(typeof id==="number"?!model.block(id):id.startsWith("e:")&&!model.data.geo.e[id.slice(2)])selection.delete(id);
   view.sync(model.data,selection);renderPanels(model.data,selection,cam);
   if(document.activeElement!==$("modelName"))$("modelName").value=model.data.name;
   status();
@@ -32,9 +34,9 @@ model.subscribe(refresh);
 
 // ---- операции ----
 function save(){if(model.saveLocal()){savedState=stack.state;status();say("Сохранено в этом браузере.")}else say("Браузер не дал сохранить. Скачайте файл: меню, «Сохранить как».")}
-function undo(){const c=stack.undo();say(c?`Отменено: ${c.label}`:"Отменять нечего.")}
-function redo(){const c=stack.redo();say(c?`Возвращено: ${c.label}`:"Возвращать нечего.")}
-function remove(){if(!selection.size){say("Сначала щёлкните по щиту.");return}stack.run(model.removeBlocks([...selection]));say("Удалено. Ctrl+Z вернёт.")}
+function undo(){tools.reset();const c=stack.undo();say(c?`Отменено: ${c.label}`:"Отменять нечего.")}
+function redo(){tools.reset();const c=stack.redo();say(c?`Возвращено: ${c.label}`:"Возвращать нечего.")}
+function remove(){if(!selection.size){say("Сначала выберите объект.");return}tools.remove();say("Удалено. Ctrl+Z вернёт.")}
 function addBlock(){const right=Math.max(-100,...model.data.blocks.map(b=>b.x+b.w)),cmd=stack.run(model.addBlock({x:right+100}));
   lastBlock=cmd.block.id;selection.clear();selection.add(cmd.block.id);refresh();say("Пробный щит 600×400×16. Наберите новый размер, например 800,520, и нажмите Enter.")}
 function download(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([model.toJSON()],{type:"application/json"}));
@@ -46,7 +48,7 @@ function setTool(id){
   const t=ALL.find(x=>x.id===id);if(!t)return;$("drawer").hidden=true;
   if(t.stage>1){say(`«${t.label}» появится на этапе ${t.stage}.`);return}
   if(id==="zoomExtents")return extents();
-  tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===id));
+  tool=t;tools.set(id);document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===id));
   view.canvas.dataset.cursor=id;say(t.prompt);
 }
 
@@ -85,6 +87,7 @@ function commitVCB(){
   const r=parseVCB(vcb.value),text=vcb.value;vcb.value="";vcb.blur();
   if(!r){say(`Не понял «${text}». Примеры: 800 или 800,520`);return}
   if(tool.id==="zoom"&&r.type==="values"){cam.setFov(r.values[0]);renderPanels(model.data,selection,cam);say(`Угол обзора ${Math.round(cam.fov)}°`);return}
+  if(r.type==="values"&&tools.value(r.values))return;
   const b=model.block(lastBlock);
   if(b&&r.type==="values"&&r.values.every(v=>v>0)){const keys=["w","d","h"],id=b.id;
     stack.transaction("Размер щита",()=>r.values.slice(0,3).forEach((v,i)=>stack.run(model.set(b,keys[i],v,"Размер"))));
@@ -100,8 +103,11 @@ addEventListener("keydown",e=>{
   if(c&&k==="KeyY")return run(redo);
   if(c&&k==="KeyS")return run(save);
   if(c&&e.shiftKey&&k==="KeyE")return run(extents);
-  if(c&&k==="KeyA")return run(()=>{model.data.blocks.forEach(b=>selection.add(b.id));refresh()});
+  if(c&&k==="KeyA")return run(()=>{model.data.blocks.forEach(b=>selection.add(b.id));Object.keys(model.data.geo.e).forEach(i=>selection.add("e:"+i));refresh()});
   if(c||e.altKey)return;
+  if(e.key==="Shift")return tools.shift(true);
+  const ax={ArrowRight:"x",ArrowLeft:"y",ArrowUp:"z"}[k];if(ax)return run(()=>tools.lock(ax));
+  if(k==="Escape"&&tools.busy)return run(()=>{tools.reset();vcb.value="";say(tool.prompt)});
   if(k==="Delete"||(k==="Backspace"&&!vcb.value))return run(remove);
   if(k==="Escape")return run(()=>{$("menu").hidden=$("drawer").hidden=true;selection.clear();vcb.value="";refresh();setTool("select")});
   if(e.key==="Enter"&&vcb.value)return run(commitVCB);
@@ -113,6 +119,7 @@ addEventListener("keydown",e=>{
   const t=!e.shiftKey&&ALL.find(t=>t.key.length===1&&k==="Key"+t.key);if(t)run(()=>setTool(t.id));
 });
 
+addEventListener("keyup",e=>{if(e.key==="Shift")tools.shift(false)});
 // ---- мышь и касания ----
 const canvas=view.canvas,pointers=new Map(),marquee=$("marquee");let drag=null;
 const local=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -128,18 +135,22 @@ canvas.addEventListener("pointerdown",e=>{
   if(e.button===1)mode=e.shiftKey?"pan":"orbit";
   else if(e.button===2)mode="orbit";
   else if(tool.id==="orbit")mode="orbit";else if(tool.id==="pan")mode="pan";else if(tool.id==="zoom")mode="zoom";else if(tool.id==="zoomWindow")mode="window";
+  else if(tool.id==="eraser")mode="erase";
   else if(e.pointerType==="touch")mode="touch";
   drag={mode,moved:0,from:local(e),button:e.button};
+  if(mode==="erase")tools.erase(e);
 });
 canvas.addEventListener("pointermove",e=>{
-  const p=pointers.get(e.pointerId);if(!p||!drag)return;
+  const p=pointers.get(e.pointerId);if(!p||!drag){if(e.pointerType!=="touch")tools.hover(e);return}
   const dx=e.clientX-p.x,dy=e.clientY-p.y;
   if(pointers.size===2){
     const[a,b]=[...pointers.values()],other=a===p?b:a,d0=Math.hypot(p.x-other.x,p.y-other.y);
     p.x=e.clientX;p.y=e.clientY;const d1=Math.hypot(p.x-other.x,p.y-other.y);
     cam.pan(dx/2,dy/2);if(d1>0)cam.zoom(d0/d1,view.ndc({clientX:(p.x+other.x)/2,clientY:(p.y+other.y)/2}));return}
   p.x=e.clientX;p.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
-  if(drag.mode==="orbit"||(drag.mode==="touch"&&drag.moved>8))cam.orbit(dx,dy);
+  if(drag.mode==="erase")tools.erase(e);
+  else if(drag.mode==="click")tools.hover(e);
+  else if(drag.mode==="orbit"||(drag.mode==="touch"&&drag.moved>8))cam.orbit(dx,dy);
   else if(drag.mode==="pan")cam.pan(dx,dy);
   else if(drag.mode==="zoom")cam.zoom(Math.exp(dy*.006));
   else if(drag.mode==="window"){const q=local(e),f=drag.from;drag.to=q;marquee.hidden=false;Object.assign(marquee.style,{left:Math.min(q.x,f.x)+"px",top:Math.min(q.y,f.y)+"px",width:Math.abs(q.x-f.x)+"px",height:Math.abs(q.y-f.y)+"px"})}
@@ -149,10 +160,7 @@ const end=e=>{
   const g=drag;drag=null;
   if(g.mode==="window"){marquee.hidden=true;if(g.to){cam.window(g.from.x,g.from.y,g.to.x,g.to.y);setTool("select")}return}
   if(e.type!=="pointerup"||g.moved>8||g.button!==0||!["click","touch"].includes(g.mode))return;
-  const id=view.pick(e);
-  if(!(e.shiftKey||e.ctrlKey))selection.clear();
-  if(id!==null){if(selection.has(id))selection.delete(id);else selection.add(id)}
-  lastBlock=null;refresh();
+  lastBlock=null;tools.click(e);
 };
 canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);
 canvas.addEventListener("wheel",e=>{e.preventDefault();cam.zoom(Math.exp(Math.sign(e.deltaY)*Math.min(Math.abs(e.deltaY),120)*.0015),view.ndc(e))},{passive:false});

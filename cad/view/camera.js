@@ -1,18 +1,18 @@
 // Камера: орбита вокруг точки target, панорама, зум к курсору, стандартные виды, перспектива/параллельная проекция.
 import * as THREE from "three";
 const PI=Math.PI,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-// yaw: поворот вокруг Z (0 = смотрим спереди, вдоль +Y), pitch: вверх/вниз
+// yaw: поворот вокруг Y (0 = смотрим спереди, вдоль -Z), pitch: вверх/вниз
 const PRESET={front:[0,0],back:[PI,0],left:[-PI/2,0],right:[PI/2,0],top:[0,PI/2],bottom:[0,-PI/2],iso:[PI/4,Math.atan(Math.SQRT1_2)]};
 export class CameraController{
   constructor(dom,onChange){
-    this.dom=dom;this.onChange=onChange;this.target=new THREE.Vector3(500,300,400);this.yaw=PI/6;this.pitch=0.42;this.distance=4000;this.fov=35;this.ortho=false;
+    this.dom=dom;this.onChange=onChange;this.target=new THREE.Vector3(500,400,300);this.yaw=PI/6;this.pitch=0.42;this.distance=4000;this.fov=35;this.ortho=false;
     this.persp=new THREE.PerspectiveCamera(this.fov,1,5,400000);this.orthoCam=new THREE.OrthographicCamera(-1,1,1,-1,-200000,400000);this.aspect=1;this.update();
   }
   get camera(){return this.ortho?this.orthoCam:this.persp}
   /** половина высоты кадра в мм на расстоянии до target */
   get halfHeight(){return this.distance*Math.tan(this.fov*PI/360)}
   basis(){const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);
-    return{dir:new THREE.Vector3(sy*cp,-cy*cp,sp),right:new THREE.Vector3(cy,sy,0),up:new THREE.Vector3(-sy*sp,cy*sp,cp)}}
+    return{dir:new THREE.Vector3(sy*cp,sp,cy*cp),right:new THREE.Vector3(cy,0,-sy),up:new THREE.Vector3(-sy*sp,cp,-cy*sp)}}
   update(){
     const{dir,up}=this.basis(),h=this.halfHeight,w=h*this.aspect;
     Object.assign(this.orthoCam,{left:-w,right:w,top:h,bottom:-h});
