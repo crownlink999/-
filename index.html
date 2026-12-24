@@ -7,6 +7,28 @@
 <title>Шкафы и раскрой</title>
 <meta name="claude:search" content="Калькулятор корпусной мебели для телефона: размеры шкафа дают деталировку с кромкой, подсчёт фурнитуры и карты раскроя листов. Аналог деталировки и сметы PRO100 с раскроем ЛДСП, МДФ, ДВП.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* вкладка 3D на весь экран: кнопки прижаты к краям, остальное занимает модель */
+body.v3d{overflow:hidden}
+body.v3d .wrap{max-width:none;height:calc(100dvh - 40px - env(safe-area-inset-bottom,0px));padding:3px 4px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:8px;row-gap:3px;align-items:center}
+body.v3d h1{grid-area:1/1;font-size:14px}
+body.v3d .sub{grid-area:1/2;margin:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v3d .wrap>button{grid-area:1/3;padding:3px 8px;font-size:12px}
+body.v3d #main{grid-area:2/1/3/4;align-self:stretch;min-height:0}
+body.v3d #main>div{height:100%;display:flex;flex-direction:column;gap:3px}
+body.v3d #main>div>*{flex:none}
+body.v3d #main>div>.stage{flex:1;min-height:0}
+body.v3d #main>div>.stage>#cv{height:100%!important;min-height:0!important;border-radius:4px}
+body.v3d #main>div>p{display:none}
+body.v3d #main>div>#info{display:block;font-size:11px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.head .chips,.head .mode,.head .tb{margin:0!important;display:flex!important;flex-wrap:nowrap;gap:3px;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.head .chips button,.head .mode button{padding:0 8px;height:34px;font-size:12px;white-space:nowrap;flex:none}
+body.v3d .tb button{width:42px!important;height:36px!important;flex:0 0 42px!important;overflow:hidden;white-space:nowrap}
+body.v3d #main>div>.tb{flex-wrap:nowrap!important;justify-content:safe center!important;overflow-x:auto;margin:0!important;gap:2px;scrollbar-width:thin}
+body.v3d nav button{padding:10px 2px}
+body.v3d .fs{padding:3px}
+</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* layout: одна колонка под телефон, четыре вкладки внизу */
@@ -265,7 +287,7 @@ function sheetSvg(M,sh,parts){const A=M.L,B=M.W,o=S.trim;
 function cutResult(){return Object.entries(cut).map(([k,c])=>{const M=S.mats[k],area=M.L*M.W;
   return`<h2>${M.n}: ${c.sheets.length} лист(ов)</h2><p class="sub">Проверено вариантов: ${c.n.toLocaleString("ru-RU")}. Последний лист занят на ${Math.round(c.sheets.at(-1).a/area*100)}%.</p>${c.sheets.map((s,i)=>`<div class="card"><div class="sub" style="margin:0 0 6px">Лист ${i+1}: занято ${Math.round(s.a/area*100)}%</div>${sheetSvg(M,s,c.parts)}</div>`).join("")}`}).join("")}
 function vCut(){total();const skip=Object.values(S.mats).filter(m=>m.off).map(m=>m.n);return`${skip.length?`<p class="sub">Не кроятся: ${esc(skip.join("; "))}. Включить можно в настройках на вкладке «Шкафы».</p>`:""}<div class="card">Программа перебирает варианты, пока вы не нажмёте «Стоп». Чем дольше ждёте, тем плотнее может получиться.<div class="row"><button class="pri" data-a="run" id="run">${job?"Стоп":"Начать раскрой"}</button><span id="prog"></span></div></div><div id="res">${cutResult()}</div>`}
-function render(){if(tab==="3d"){if(!v3)v3=make3d();const m=$("#main");if(v3.box.parentNode!==m){m.innerHTML="";m.appendChild(v3.box);v3.size()}v3.sync();navBar();return}const v={cabs:vCabs,parts:vParts,hw:vHw,cut:vCut}[tab];const was=$("#set")?.open;$("#main").innerHTML=loaded?v():'<div class="card">Здесь появятся ваши шкафы. Загружаю…</div>';if(was&&$("#set"))$("#set").open=true;navBar()}
+function render(){document.body.classList.toggle("v3d",tab==="3d");if(tab==="3d"){if(!v3)v3=make3d();const m=$("#main");if(v3.box.parentNode!==m){m.innerHTML="";m.appendChild(v3.box);v3.size()}v3.sync();navBar();return}const v={cabs:vCabs,parts:vParts,hw:vHw,cut:vCut}[tab];const was=$("#set")?.open;$("#main").innerHTML=loaded?v():'<div class="card">Здесь появятся ваши шкафы. Загружаю…</div>';if(was&&$("#set"))$("#set").open=true;navBar()}
 function navBar(){
   $("#nav").innerHTML=[["3d","3D"],["cabs","Шкафы"],["parts","Детали"],["hw","Фурнитура"],["cut","Раскрой"]].map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join("")}
 function stopCut(){if(!job)return;job.w?.terminate();clearTimeout(job.t);job=null}
@@ -585,6 +607,8 @@ function make3d(){
     const fb=document.createElement("div");fb.className="tb";fb.innerHTML=[["save","💾","сохранено"],["revert","⎌","не сохр."],["reset","⟲","всё заново"]].map(([k,i,n])=>`<button data-f="${k}">${ico(i,n)}</button>`).join("");bar.prepend(...fb.children);
     const inf=$b("#info");host.before(inf);inf.style.margin="0";const top=document.createElement("div");top.className="tb";for(const k of['[data-f="save"]','[data-t="undo"]','[data-x="rect"]','[data-t="group"]','[data-t="props"]','[data-t="del"]','[data-x="ex"]','[data-x="full"]']){const b=bar.querySelector(k);if(b)top.appendChild(b)}inf.before(top);
     const stage=document.createElement("div");stage.className="stage";host.before(stage);stage.append(host,$b("#mv"),rd);stage.after(bar);
+    const head=document.createElement("div");head.className="head";head.append($b(".chips"),$b(".mode"),top);box.prepend(head);
+    new ResizeObserver(()=>size()).observe(host);
     const ar={"x,-1":["←","влево"],"x,1":["→","вправо"],"y,1":["↑","вверх"],"y,-1":["↓","вниз"],"z,-1":["⇡","назад"],"z,1":["⇣","вперёд"]};
     box.querySelectorAll("[data-n]").forEach(b=>b.innerHTML=ico(...ar[b.dataset.n]));$b("[data-floor]").innerHTML=ico("▯","по стене") }
   addEventListener("resize",size);
