@@ -48,6 +48,7 @@ function setTool(id){
   const t=ALL.find(x=>x.id===id);if(!t)return;$("drawer").hidden=true;
   if(t.stage>1){say(`«${t.label}» появится на этапе ${t.stage}.`);return}
   if(id==="zoomExtents")return extents();
+  if(id==="shape2d")return tools.shape();
   tool=t;tools.set(id);document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===id));
   view.canvas.dataset.cursor=id;say(t.prompt);
 }

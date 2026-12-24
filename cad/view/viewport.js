@@ -36,7 +36,8 @@ export class Viewport{
   syncGeo(data,selection){const g=data.geo,s=data.settings;
     for(const o of[...this.geo.children]){o.geometry.dispose();o.material.dispose();this.geo.remove(o)}
     for(const f of faces(g))this.geo.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(triangles(g,f)),new THREE.MeshBasicMaterial({color:selection.has("f:"+f.key)?0x9cc4f0:0xe6e2da,side:THREE.DoubleSide,transparent:s.xray,opacity:s.xray?.35:1,depthWrite:!s.xray,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
-    for(const[id,e]of Object.entries(g.e))this.geo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([pt(g,e.a),pt(g,e.b)]),new THREE.LineBasicMaterial({color:selection.has("e:"+id)?0x1457ff:0x222222})));
+    for(const q of g.guides??[]){const p=new THREE.Vector3(...q.p),d=q.d&&new THREE.Vector3(...q.d),m=new THREE.LineDashedMaterial({color:0x6a3fb5,dashSize:30,gapSize:20});const pts=d?Array.from({length:81},(_,i)=>p.clone().addScaledVector(d,(i-40)*250)):[p.clone().setX(p.x-25),p.clone().setX(p.x+25),p,p.clone().setY(p.y-25),p.clone().setY(p.y+25)];const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m);l.computeLineDistances();this.geo.add(l)}
+    for(const[id,e]of Object.entries(g.e))if(!e.soft||selection.has("e:"+id))this.geo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([pt(g,e.a),pt(g,e.b)]),new THREE.LineBasicMaterial({color:selection.has("e:"+id)?0x1457ff:0x222222})));
   }
   bounds(ids){const box=new THREE.Box3();this.blocks.updateMatrixWorld(true);for(const m of this.blocks.children)if(!ids?.size||ids.has(m.userData.id))box.expandByObject(m);if(!ids?.size||[...ids].some(i=>typeof i==="string"))box.expandByObject(this.geo);return box}
   ndc(e){const r=this.canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2}}
