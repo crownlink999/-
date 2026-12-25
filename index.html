@@ -146,7 +146,8 @@ function build(c,S){
   H1("Уголки крепления к стене",c.type==="wall"?0:2);
   const rods=Math.max(0,Math.round(num(c.rods)));
   if(rods){H1("Штанга "+Math.round(sw-5)+" мм",rods);H1("Штангодержатели",rods*2)}
-  for(const x of c.extra||[])add(x.name||"Своя деталь",x.m||"ldsp",num(x.l),num(x.w),Math.round(num(x.q,1)),num(x.el),num(x.ew),x.m==="mdf");
+  if(c.raw){parts.length=0;warn.length=0;for(const k in hw)delete hw[k]}
+  for(const x of c.extra||[])add(x.name||"Своя деталь",S.mats[x.m]?x.m:"ldsp",num(x.l),num(x.w),Math.round(num(x.q,1)),num(x.el),num(x.ew),x.m==="mdf");
   if(sw>800&&shN)warn.push("Пролёт полки больше 800 мм: прогнётся, добавьте перегородку");
   for(const p of parts){const th=p.thick?num(S.eThick,2):num(S.eThin,.4);p.et=th;
     p.cl=S.edgeDeduct?Math.round((p.l-p.ew*th)*10)/10:p.l;p.cw=S.edgeDeduct?Math.round((p.w-p.el*th)*10)/10:p.w;
@@ -725,6 +726,8 @@ function applyCloud(docs){const next={};let st=null,pr=null;
   ()=>{clearTimeout(slow);col=null;offline("Облако недоступно, сохраняется на этом устройстве.")});
 })();
 </script>
+<script>{const s=localStorage.getItem("pro100_send");if(s){const b=document.createElement("button");b.textContent="Принять детали из PRO100";b.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99;padding:14px";
+b.onclick=()=>{if(!loaded)return alert("Подождите, проект ещё загружается");cabs.pro100={...NEWCAB(),name:"Из PRO100",raw:true,extra:JSON.parse(s)};save("pro100");localStorage.removeItem("pro100_send");b.remove();render()};document.body.append(b)}}</script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{})
 /* обновить страницу (сначала дожидаемся сохранения) и повернуть экран боком */
 document.getElementById("reload").onclick=async e=>{e.target.disabled=true;e.target.textContent="Обновляю…";for(let i=0;i<50&&dirty.size;i++)await new Promise(r=>setTimeout(r,100));location.reload()};

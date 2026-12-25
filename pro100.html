@@ -10,11 +10,13 @@ main{flex:1;display:flex;min-height:0}#view{flex:1;position:relative;background:
 aside{width:180px;overflow:auto;border-left:1px solid #bbb;padding:4px}aside button{display:block;width:100%;text-align:left}aside i{display:inline-block;width:14px;height:14px;border:1px solid #555;margin-right:6px;vertical-align:-2px}
 dialog{border:1px solid #888;border-radius:8px;width:min(520px,92vw);padding:12px}fieldset{border:0;padding:8px 0;display:none}fieldset.on{display:block}label{display:block;margin:5px 0}input,select{font:inherit}input[type=number]{width:90px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:2px 5px}
-@media(max-width:600px){aside{width:120px}}
+#box{position:absolute;display:none;pointer-events:none;border:1px solid #06f;background:#06f2}#mods{display:none}
+@media(max-width:700px),(pointer:coarse){#mods{display:flex}button{padding:7px 9px}#tools{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}aside{display:none;position:fixed;right:0;top:90px;bottom:60px;background:#f8f8f8;z-index:8}aside.open{display:block}}
 </style></head><body>
 <div class="bar"><b style="color:#1457b8">PRO100 β</b><button onclick="location.href='index.html'">← Шкафы и раскрой</button><span id="menus" class="bar" style="border:0"></span></div>
 <div class="bar" id="tools"></div>
-<main><div id="view"></div><aside id="side"></aside></main>
+<main><div id="view"><div id="box"></div></div><aside id="side"></aside></main>
+<div class="bar" id="mods"><button data-mod="ctrl">Ctrl</button><button data-mod="shift">Shift</button><button data-mod="alt">Alt</button><button data-mod="box">Рамка</button><button data-a="props">Размеры, мм</button><button data-a="drawer">☰ Элементы</button></div>
 <div class="bar" id="tabs"></div><div class="bar" id="status"></div>
 <dialog id="dlg"></dialog><input type="file" id="file" accept=".json" hidden>
 <script type="module">
@@ -43,7 +45,7 @@ function roomGrid(){const{w,h,d}=S.room,p=[],V=(x,y,z)=>new THREE.Vector3(x,y,z)
   return line(p,"#dfc3ae")}
 function draw(){
   world.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});world.clear();if(mode.grid)world.add(roomGrid());
-  for(const i of S.items){const g=new THREE.BoxGeometry(i.w,i.h,i.d),on=sel.has(i.id);
+  for(const i of S.items){if(i.off)continue;const g=new THREE.BoxGeometry(i.w,i.h,i.d),on=sel.has(i.id);
     const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:MAT[i.mat][1],visible:mode.color,transparent:mode.xray,opacity:mode.xray?.4:1,depthWrite:!mode.xray,polygonOffset:true,polygonOffsetFactor:1,emissive:on?"#123c80":"#000"}));
     m.position.set(i.x+i.w/2,i.y+i.h/2,i.z+i.d/2);m.userData.id=i.id;
     if(mode.edges||!mode.color||on)m.add(line([...new THREE.EdgesGeometry(g).attributes.position.array].reduce((a,v,n,r)=>(n%3||a.push(new THREE.Vector3(v,r[n+1],r[n+2])),a),[]),on?"#06f":"#111"));
@@ -74,15 +76,29 @@ function props(){const i=chosen()[0];if(!i)return;
 const look=(v,o=false)=>()=>{cam.ortho=o;cam.view(v);fit()};
 const fit=()=>{const b=new THREE.Box3();for(const i of S.items)b.expandByPoint(new THREE.Vector3(i.x,i.y,i.z)).expandByPoint(new THREE.Vector3(i.x+i.w,i.y+i.h,i.z+i.d));if(b.isEmpty())b.set(new THREE.Vector3(),new THREE.Vector3(S.room.w,S.room.h,S.room.d));cam.extents(b)};
 const toggle=k=>()=>{mode[k]=!mode[k];draw();bars()};
-const A={new:["Новый",()=>confirm("Очистить проект?")&&change(()=>{S.items=[];sel.clear()})],open:["Открыть",()=>$("#file").click()],save:["Сохранить",()=>download("proekt.pro100.json",snap(),"application/json")],
+const held={},withGroup=ids=>{const g=new Set(S.items.filter(i=>ids.includes(i.id)&&i.g).map(i=>i.g));return[...ids,...S.items.filter(i=>g.has(i.g)).map(i=>i.id)]};
+let clip=[];const paste=()=>clip.length&&change(()=>{sel.clear();clip.forEach(i=>add(i.name,[i.w,i.h,i.d,i.mat],{...i,id:S.next++,z:i.z+100,g:0,lock:false}))});
+function send(){const M={white:"ldsp",bun:"p007_16",dvp:"dvp"};
+  const parts=rows().map(([n,l,w,t,q,mat,e])=>{const k=Object.keys(MAT).find(k=>MAT[k][0]===mat),[el,ew]=e.split("/").map(s=>parseInt(s));return{name:`${n} (${mat}, ${t} мм)`,m:M[k]||"mdf",l,w,q,el,ew}});
+  if(!parts.length)return alert("Нет деталей для раскроя");localStorage.pro100_send=JSON.stringify(parts);if(confirm("Открыть главную и принять детали?"))location.href="index.html"}
+function sample(){if(!confirm("Заменить проект примером по фото? (Ctrl+Z вернёт)"))return;change(()=>{S.items=[];sel.clear();S.room={w:12000,h:2700,d:2500};let g=0;
+  const P=(n,x,y,z,w,h,d,mat)=>S.items.push({id:S.next++,name:n,mat,x,y,z,w,h,d,g,rep:true,eL:0,eW:0,orient:"auto",angle:0,lock:false});
+  const M=(x,y,w,h,d=580,f="fw")=>{g++;P("Боковина",x,y,0,16,h,d,"bun");P("Боковина",x+w-16,y,0,16,h,d,"bun");P("Дно",x+16,y,0,w-32,16,d,"white");P("Крышка",x+16,y+h-16,0,w-32,16,d,"white");P("Задняя стенка",x,y,-0,w,h,3,"dvp");if(f)P("Фасад",x+2,y+2,d,w-4,h-4,16,f)};
+  for(let n=0;n<4;n++){M(200+n*500,0,500,1900);M(200+n*500,1900,500,500)}
+  M(2300,0,450,2150,400,"");for(let n=1;n<5;n++)P("Полка",2316,n*420,3,418,16,390,"bun");M(2750,700,700,450,350,"fg");M(3550,800,500,1100,350,"fb");for(let n=0;n<5;n++)M(2750+n*350,0,350,300,450);
+  for(const x of[4800,5300,6300,6800,7300]){M(x,0,500,1850);M(x,1850,500,400)}M(5800,0,500,2250,580,"fy");
+  for(let n=0;n<8;n++){M(8100+n*450,0,450,850);M(8100+n*450,1400,450,900,350)}P("Торцевая панель",11700,0,0,250,2300,700,"white")});VIEWS[3][1]()}
+const A={send:["→ В раскрой",send],sample:["Пример по фото",sample],
+  group:["Группа",()=>edit(i=>i.g=S.next)],ungroup:["Разгруппировать",()=>edit(i=>i.g=0)],hide:["Скрыть",()=>sel.size&&change(()=>{chosen().forEach(i=>i.off=true);sel.clear()})],show:["Показать скрытые",()=>change(()=>S.items.forEach(i=>i.off=false))],
+  all:["Выбрать всё",()=>{sel=new Set(S.items.filter(i=>!i.off).map(i=>i.id));draw()}],copy:["Копировать",()=>clip=chosen().map(i=>({...i}))],paste:["Вставить",paste],drawer:["Элементы",()=>$("#side").classList.toggle("open")],new:["Новый",()=>confirm("Очистить проект?")&&change(()=>{S.items=[];sel.clear()})],open:["Открыть",()=>$("#file").click()],save:["Сохранить",()=>download("proekt.pro100.json",snap(),"application/json")],
   undo:["↶",()=>travel(past,future)],redo:["↷",()=>travel(future,past)],dup:["Дублировать",()=>sel.size&&change(()=>{const l=chosen();sel.clear();l.forEach(i=>add(i.name,[i.w,i.h,i.d,i.mat],{...i,id:S.next++,x:i.x+i.w,lock:false}))})],
   del:["Удалить",()=>sel.size&&change(()=>{S.items=S.items.filter(i=>!sel.has(i.id)||i.lock);sel.clear()})],rot:["Вращать 90°",()=>edit(i=>[i.w,i.d]=[i.d,i.w])],props:["Свойства",props],rep:["Σ Отчёт",report],
   room:["Помещение",()=>{const v=prompt("Ширина x Высота x Глубина, мм",Object.values(S.room).join("x"))?.split(/\D+/).map(Number);if(v?.length===3&&v.every(n=>n>0))change(()=>S.room={w:v[0],h:v[1],d:v[2]})}],
   al:["⇤ Влево",()=>align("x","w")],ar:["⇥ Вправо",()=>align("x","w",1)],at:["⤒ Вверх",()=>align("y","h",1)],ab:["⤓ Вниз",()=>align("y","h")],
   color:["Цвет",toggle("color")],edges:["Контуры",toggle("edges")],xray:["Прозрачность",toggle("xray")],dims:["Размеры",toggle("dims")],grid:["Сетка",toggle("grid")],fit:["Показать всё",()=>fit()]};
 const btn=k=>`<button data-a="${k}" class="${mode[k]?"on":""}">${A[k][0]}</button>`;
-function bars(){$("#tools").innerHTML="new open save undo redo dup del rot props rep color edges xray dims grid al ar at ab fit".split(" ").map(btn).join("")}
-$("#menus").innerHTML=[["Файл","new open save"],["Правка","undo redo dup del"],["Вид","color edges xray dims grid fit"],["Элемент","props rot al ar at ab"],["Инструменты","rep room"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
+function bars(){$("#tools").innerHTML="send new open save group ungroup hide show sample undo redo dup del rot props rep color edges xray dims grid al ar at ab fit".split(" ").map(btn).join("")}
+$("#menus").innerHTML=[["Файл","new open save"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","color edges xray dims grid fit hide show"],["Элемент","props rot al ar at ab"],["Инструменты","rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
 const VIEWS=[["Перспектива",()=>{cam.ortho=false;cam.yaw=.2;cam.pitch=.3;cam.extents(new THREE.Box3(new THREE.Vector3(),new THREE.Vector3(S.room.w,S.room.h,S.room.d)));cam.zoom(.75)}],["Аксонометрия",look("iso",true)],["Сверху",look("top",true)],["Спереди",look("front",true)],["Справа",look("right",true)],["Сзади",look("back",true)],["Слева",look("left",true)]];
 $("#tabs").innerHTML=VIEWS.map(([t],n)=>`<button data-v="${n}">${t}</button>`).join("");
 $("#side").innerHTML=`<b>Элементы</b>${Object.keys(PRE).map(k=>`<button data-p="${k}">+ ${k}</button>`).join("")}<button data-p="cab">+ Корпус 600</button><b>Материалы</b>${Object.entries(MAT).map(([k,[n,c]])=>`<button data-m="${k}"><i style="background:${c}"></i>${n}</button>`).join("")}`;
@@ -94,23 +110,42 @@ const ray=new THREE.Raycaster(),c=gl.domElement;let drag=null;
 const ndc=e=>{const r=c.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)};
 const cast=e=>{ray.setFromCamera(ndc(e),cam.camera);return ray};
 c.oncontextmenu=e=>e.preventDefault();
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const hit=e.button===0&&cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];
-  drag={x:e.clientX,y:e.clientY,button:e.button,hit:!!hit};if(!hit){if(e.button===0&&sel.size){sel.clear();draw()}return}
-  const id=hit.object.userData.id;if(e.ctrlKey)sel.has(id)?sel.delete(id):sel.add(id);else if(!sel.has(id))sel=new Set([id]);
-  const flat=!e.shiftKey&&Math.abs(cam.pitch)>.15,dir=cam.basis().dir;
+const box=$("#box"),fingers=new Map();let pinch=null;
+const two=()=>{const[a,b]=[...fingers.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+const scr=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(cam.camera),r=c.getBoundingClientRect();return[(p.x+1)/2*r.width+r.left,(1-p.y)/2*r.height+r.top]};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);
+  if(e.pointerType==="touch"){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){if(drag?.moved){S=JSON.parse(drag.before);draw()}drag=null;box.style.display="none";pinch=two();return}}
+  const ctrl=e.ctrlKey||e.metaKey||held.ctrl,add=ctrl||e.shiftKey||held.shift,hit=e.button===0&&cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];
+  drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,button:e.button,hit:!!hit,add,shift:e.shiftKey};
+  if(!hit){drag.box=e.button===0&&!e.altKey&&(e.pointerType==="mouse"||held.box);return}
+  const id=hit.object.userData.id,ids=withGroup([id]);if(add){const off=sel.has(id);ids.forEach(i=>off?sel.delete(i):sel.add(i))}else if(!sel.has(id))sel=new Set(ids);
+  const flat=!(held.shift||e.shiftKey)&&Math.abs(cam.pitch)>.15,dir=cam.basis().dir;
   drag.plane=new THREE.Plane().setFromNormalAndCoplanarPoint(flat?new THREE.Vector3(0,1,0):new THREE.Vector3(dir.x,0,dir.z).normalize(),hit.point);
   drag.from=hit.point.clone();drag.start=chosen().map(i=>({...i}));drag.before=snap();draw()};
-c.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!drag.hit){drag.x=e.clientX;drag.y=e.clientY;drag.button?cam.pan(dx,dy):cam.orbit(dx,dy);return}
-  if(!drag.moved&&Math.hypot(dx,dy)<4)return;const p=cast(e).ray.intersectPlane(drag.plane,new THREE.Vector3());if(!p)return;drag.moved=true;
+c.onpointermove=e=>{if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch){if(fingers.size===2){const n=two();cam.pan(n.x-pinch.x,n.y-pinch.y);if(n.d)cam.zoom(pinch.d/n.d,ndc({clientX:n.x,clientY:n.y}));pinch=n}return}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(drag.box){const r=view.getBoundingClientRect(),w=e.clientX-drag.x0;Object.assign(box.style,{display:"block",left:Math.min(e.clientX,drag.x0)-r.left+"px",top:Math.min(e.clientY,drag.y0)-r.top+"px",width:Math.abs(w)+"px",height:Math.abs(e.clientY-drag.y0)+"px",borderStyle:w<0?"dashed":"solid",borderColor:w<0?"#0a0":"#06f"});return}
+  if(!drag.hit){drag.x=e.clientX;drag.y=e.clientY;drag.button===2||(drag.button===1&&drag.shift)?cam.pan(dx,dy):cam.orbit(dx,dy);return}
+  if(!drag.moved&&Math.hypot(dx,dy)<6)return;const p=cast(e).ray.intersectPlane(drag.plane,new THREE.Vector3());if(!p)return;drag.moved=true;
   const list=chosen().filter(i=>!i.lock),delta={};
   for(const k of["x","y","z"]){const i=list[0];if(!i)return;delta[k]=Math.round(drag.start.find(s=>s.id===i.id)[k]+p[k]-drag.from[k])-i[k]}
-  const d=e.altKey?delta:clamp(list,S.items.filter(i=>!sel.has(i.id)),delta);
-  for(const[k,s]of[["x","w"],["y","h"],["z","d"]]){const v=Math.max(-Math.min(...list.map(i=>i[k])),Math.min(d[k],S.room[s]-Math.max(...list.map(i=>i[k]+i[s]))));list.forEach(i=>i[k]+=v)}draw()};
-c.onpointerup=c.onpointercancel=()=>{if(drag?.moved){past.push(drag.before);future=[];store()}drag=null};
+  shift(list,delta,e.altKey||held.alt);draw()};
+function shift(list,delta,free){const d=free?delta:clamp(list,S.items.filter(i=>!sel.has(i.id)&&!i.off),delta);
+  for(const[k,s]of[["x","w"],["y","h"],["z","d"]]){const v=Math.max(-Math.min(...list.map(i=>i[k])),Math.min(d[k],S.room[s]-Math.max(...list.map(i=>i[k]+i[s]))));list.forEach(i=>i[k]+=v)}}
+c.onpointerup=c.onpointercancel=e=>{fingers.delete(e.pointerId);if(pinch){if(!fingers.size)pinch=null;return}
+  if(drag?.box){box.style.display="none";const l=Math.min(e.clientX,drag.x0),r=Math.max(e.clientX,drag.x0),t=Math.min(e.clientY,drag.y0),b=Math.max(e.clientY,drag.y0),cross=e.clientX<drag.x0;
+    if(!drag.add)sel.clear();if(r-l>5||b-t>5)for(const i of S.items){if(i.off)continue;const q=[0,1,2,3,4,5,6,7].map(n=>scr(i.x+(n&1?i.w:0),i.y+(n&2?i.h:0),i.z+(n&4?i.d:0))),X=q.map(p=>p[0]),Y=q.map(p=>p[1]);
+      if(cross?Math.max(...X)>=l&&Math.min(...X)<=r&&Math.max(...Y)>=t&&Math.min(...Y)<=b:Math.min(...X)>=l&&Math.max(...X)<=r&&Math.min(...Y)>=t&&Math.max(...Y)<=b)sel.add(i.id)}draw()}
+  if(drag?.moved){past.push(drag.before);future=[];store()}drag=null};
 c.ondblclick=()=>props();
 c.addEventListener("wheel",e=>{e.preventDefault();cam.zoom(e.deltaY>0?1.12:.89,ndc(e))},{passive:false});
-addEventListener("keydown",e=>{if(dlg.open)return;const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
+document.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>b.classList.toggle("on",held[b.dataset.mod]=!held[b.dataset.mod]));
+addEventListener("keydown",e=>{if(dlg.open)return;
+  if(e.code==="Escape"){sel.clear();return draw()}
+  const mv={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",1],ArrowDown:["y",-1],PageUp:["z",-1],PageDown:["z",1]}[e.code],list=chosen().filter(i=>!i.lock);
+  if(mv&&list.length){e.preventDefault();return change(()=>shift(list,{x:0,y:0,z:0,[mv[0]]:mv[1]*(e.shiftKey?10:1)},e.altKey))}
+  const c2=e.ctrlKey||e.metaKey,extra=c2?{KeyA:"all",KeyC:"copy",KeyV:"paste",KeyG:e.shiftKey?"ungroup":"group"}[e.code]:0;if(extra){e.preventDefault();return A[extra][1]()}const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
 new ResizeObserver(()=>{gl.setSize(view.clientWidth,view.clientHeight,false);cam.resize(view.clientWidth,view.clientHeight)}).observe(view);
 bars();draw();VIEWS[0][1]();
 </script></body></html>
