@@ -32,8 +32,21 @@ dialog.prop{position:fixed;margin:0;padding:0;width:390px;max-width:96vw;z-index
 .prop section{background:#fff;margin:0 8px;border:1px solid #ccc;padding:12px;height:min(330px,52vh);overflow:auto}.prop section>label:not(.ck){display:block;margin:6px 0}.prop section>label:not(.ck) input,.prop section>label:not(.ck) select{display:block;width:100%}
 .prop .ln{display:flex;align-items:center;gap:8px;margin:8px 0}.prop .ln span{width:110px;text-align:right}.prop .ln input[type=number]{width:110px;font-size:15px}.prop .ck{display:block;margin:7px 0}.prop fieldset{display:block;border:1px solid #ccc;margin-top:10px}
 .prop footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 12px}.prop footer button{min-width:92px;padding:5px;background:#fff;color:#111;border:1px solid #aaa;border-radius:4px}.prop footer button[value=ok]{border-color:#1568c9}
-</style></head><body>
-<div class="bar"><b style="color:#1457b8">PRO100 β</b><button onclick="location.href='index.html'">← Шкафы и раскрой</button><span id="menus" class="bar" style="border:0"></span></div>
+</style><style>
+#land{display:none}
+@media(max-width:768px),(pointer:coarse){
+#land{display:inline-block;margin-left:auto;border:1px solid #155e8b;color:#155e8b;border-radius:6px}
+.bar{flex-wrap:nowrap!important;overflow-x:auto;padding:1px 2px}.bar button,.bar summary{padding:4px 7px!important;white-space:nowrap;flex:none}
+#menus{overflow:visible}body>.bar:first-child{overflow:visible;flex-wrap:wrap!important}
+#tools{flex-wrap:nowrap!important;overflow-x:auto;flex:none;gap:2px}#tools .grp,#rdock .grp{flex:none;flex-wrap:nowrap!important}
+.grp{padding:0!important;gap:0}.grip{display:none!important}
+#tools button,#left button,#rdock button{width:32px!important;height:32px!important;padding:3px!important;flex:none}
+#left,#rdock{gap:0;padding:0;flex-wrap:nowrap;overflow-y:auto;flex:none}#left .grp{flex-direction:column}#rdock:empty{display:none}
+#status{font-size:11px;white-space:nowrap}main{min-height:0}
+}
+</style>
+</head><body>
+<div class="bar"><b style="color:#1457b8">PRO100 β</b><button onclick="location.href='index.html'">← Шкафы и раскрой</button><button id="land">⤢ Альбом</button><span id="menus" class="bar" style="border:0"></span></div>
 <div class="bar" id="tools"></div>
 <main><div id="left"></div><div id="view"><div id="box"></div></div><div id="rdock"></div><aside id="side"></aside></main>
 <div class="bar" id="mods"><button data-mod="ctrl">Ctrl</button><button data-mod="shift">Shift</button><button data-mod="alt">Alt</button><button data-mod="box">Рамка</button><button data-a="props">Размеры, мм</button><button data-a="drawer">☰ Элементы</button></div>
@@ -227,9 +240,9 @@ function sample(){if(!confirm("Заменить проект примером п
   for(const x of[4800,5300,6300,6800,7300]){M(x,0,500,1850);M(x,1850,500,400)}M(5800,0,500,2250,580,"fy");
   for(let n=0;n<8;n++){M(8100+n*450,0,450,850);M(8100+n*450,1400,450,900,350)}P("Торцевая панель",11700,0,0,250,2300,700,"white")});VIEWS[3][1]()}
 const A={shkaf:["Шкаф прихожей (по фото)",shkaf],spalnya:["Шкаф спальни (по фото)",spalnya],doors:["Фасады: скрыть / показать",doors],send:["→ В раскрой",send],sample:["Пример по фото",sample],
-  group:["Группировать",()=>edit(i=>i.g=S.next)],ungroup:["Разгруппировать",()=>edit(i=>i.g=0)],hide:["Скрыть",()=>sel.size&&change(()=>{chosen().forEach(i=>i.off=true);sel.clear()})],show:["Показать скрытые",()=>change(()=>S.items.forEach(i=>i.off=false))],
+  group:["Группировать",()=>{if(chosen().length<2)return alert("Выберите минимум 2 детали");change(()=>{const g=S.next++;chosen().forEach(i=>{if(!i.lock)i.g=g})})}],ungroup:["Разгруппировать",()=>edit(i=>i.g=0)],hide:["Скрыть",()=>sel.size&&change(()=>{chosen().forEach(i=>i.off=true);sel.clear()})],show:["Показать скрытые",()=>change(()=>S.items.forEach(i=>i.off=false))],
   all:["Выбрать всё",()=>{sel=new Set(S.items.filter(i=>!i.off).map(i=>i.id));draw()}],copy:["Копировать",()=>clip=chosen().map(i=>({...i}))],paste:["Вставить",paste],drawer:["Панель",()=>$("#side").classList.toggle("open")],new:["Новый",()=>confirm("Очистить проект?")&&change(()=>{S.items=[];sel.clear()})],open:["Открыть",()=>$("#file").click()],save:["Сохранить",()=>download("proekt.pro100.json",snap(),"application/json")],
-  undo:["↶",()=>travel(past,future)],redo:["↷",()=>travel(future,past)],dup:["Дублировать",()=>sel.size&&change(()=>{const l=chosen();sel.clear();l.forEach(i=>add(i.name,[i.w,i.h,i.d,i.mat],{...i,id:S.next++,x:i.x+i.w,lock:false}))})],
+  undo:["↶",()=>travel(past,future)],redo:["↷",()=>travel(future,past)],dup:["Дублировать",()=>sel.size&&change(()=>{const l=chosen(),G=new Map;sel.clear();l.forEach(i=>{if(i.g&&!G.has(i.g))G.set(i.g,S.next++);add(i.name,[i.w,i.h,i.d,i.mat],{...i,id:S.next++,g:G.get(i.g)??0,x:i.x+i.w,lock:false})})})],
   del:["Удалить",()=>sel.size&&change(()=>{S.items=S.items.filter(i=>!sel.has(i.id)||i.lock);sel.clear()})],rot:["Вращать 90°",()=>edit(swapWD)],props:["Свойства",props],rep:["Σ Отчёт",report],
   room:["Помещение",roomProps],
   al:["⇤ Влево",()=>align("x","w")],ar:["⇥ Вправо",()=>align("x","w",1)],at:["⤒ Вверх",()=>align("y","h",1)],ab:["⤓ Вниз",()=>align("y","h")],
@@ -432,4 +445,6 @@ addEventListener("keydown",e=>{if(dlg.open)return;
   const extra=c2?{KeyA:"all",KeyX:"cut",KeyC:"copy",KeyV:"paste",KeyG:e.shiftKey?"ungroup":"group"}[e.code]:0;if(extra){e.preventDefault();return A[extra][1]()}const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
 new ResizeObserver(()=>{gl.setSize(view.clientWidth,view.clientHeight,false);cam.resize(view.clientWidth,view.clientHeight)}).observe(view);
 bars();draw();VIEWS[0][1]();
-</script></body></html>
+</script><script>{const b=document.getElementById("land");b.onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return}await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")}catch{if(document.fullscreenElement)await document.exitFullscreen();alert("Этот телефон не даёт повернуть экран кнопкой. Включите автоповорот и поверните телефон боком.")}};
+document.addEventListener("fullscreenchange",()=>b.textContent=document.fullscreenElement?"⤢ Обычный":"⤢ Альбом")}</script>
+</body></html>
