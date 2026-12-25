@@ -43,7 +43,27 @@ gl.setPixelRatio(devicePixelRatio);gl.setClearColor("#fff");view.append(gl.domEl
 const sun=new THREE.DirectionalLight("#fff",1.2);sun.position.set(1,2,3);scene.add(world,sun,new THREE.AmbientLight("#fff",2));
 const room=new THREE.Group();scene.add(room);
 const labels=document.createElement("div");view.append(labels);
-let cam;const render=()=>{if(!cam)return;gl.render(scene,cam.camera);labels.innerHTML="";if(mode.dims||mode.names)for(const i of S.items){if(i.off)continue;const p=new THREE.Vector3(i.x+i.w/2,i.y+i.h/2,i.z+i.d).project(cam.camera);if(p.z<1)labels.insertAdjacentHTML("beforeend",`<span class="lb" style="left:${(p.x+1)*50}%;top:${(1-p.y)*50}%">${mode.names?esc(i.name)+" ":""}${mode.dims?`${i.w}×${i.h}×${i.d}`:""}</span>`)}};
+const gizmo=new THREE.Group();scene.add(gizmo);
+let cam,tool="select",dropping=false,boom=0,measure=[];
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const lab=(p,t)=>{const q=p.clone().project(cam.camera);if(q.z<1)labels.insertAdjacentHTML("beforeend",`<span class="lb" style="left:${(q.x+1)*50}%;top:${(1-q.y)*50}%">${t}</span>`)};
+const dim=(a,b,color="#1457b8")=>{const l=line([a,b],color);l.material.depthTest=false;gizmo.add(l);lab(a.clone().lerp(b,.5),Math.round(a.distanceTo(b)))};
+function render(){if(!cam)return;gizmo.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});gizmo.clear();labels.innerHTML="";
+  if(mode.dims||mode.names)for(const i of S.items)if(!i.off)lab(V(i.x+i.w/2,i.y+i.h/2,i.z+i.d),(mode.names?esc(i.name)+" ":"")+(mode.dims?`${i.w}×${i.h}×${i.d}`:""));
+  for(const[a,b]of S.dims??[])dim(V(...a),V(...b),"#111");if(measure.length===2)dim(...measure,"#c00");
+  const l=chosen().filter(i=>!i.off);
+  if(l.length===1&&!boom){const i=l[0],c=V(i.x+i.w/2,i.y+i.h/2,i.z+i.d/2);
+    if(i.x)dim(V(0,c.y,c.z),V(i.x,c.y,c.z));if(i.y)dim(V(c.x,0,c.z),V(c.x,i.y,c.z));if(i.z)dim(V(c.x,c.y,0),V(c.x,c.y,i.z));
+    for(const[k,z,p,q]of[["x","w","y","z"],["y","h","x","z"]]){const u={x:"w",y:"h",z:"d"},end=i[k]+i[z],near=Math.min(...S.items.filter(o=>o!==i&&!o.off&&o[k]>end&&[p,q].every(t=>o[t]<i[t]+i[u[t]]&&i[t]<o[t]+o[u[t]])).map(o=>o[k]));
+      if(near<1e9){const a=c.clone(),b=c.clone();a[k]=end;b[k]=near;dim(a,b,"#0a7a30")}}
+    if(!i.lock)for(const[k,z]of[["x","w"],["y","h"],["z","d"]])for(const side of[-1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(cam.distance*.007),new THREE.MeshBasicMaterial({color:"#ff8a00",depthTest:false}));m.position.copy(c);m.position[k]+=side*i[z]/2;m.renderOrder=9;m.userData={id:i.id,k,z,side};gizmo.add(m)}}
+  gl.render(scene,cam.camera)}
+function shape(i){const c=i.cr;if(!c?.r)return new THREE.BoxGeometry(i.w,i.h,i.d);
+  const D=[i.w,i.h,i.d],t=D.indexOf(Math.min(...D)),[u,v]=[0,1,2].filter(n=>n!==t),U=D[u]/2,W=D[v]/2,r=Math.min(c.r,U,W),p=new THREE.Shape();
+  [[-U,-W,1,0,0,1],[U,-W,0,1,-1,0],[U,W,-1,0,0,-1],[-U,W,0,-1,1,0]].forEach(([x,y,ax,ay,bx,by],n)=>{const cut=c.c[n]?r:0,s0=[x+(n%2?0:bx*0),y],from=[[x,y+cut],[x-cut,y],[x,y-cut],[x+cut,y]][n],to=[[x+cut,y],[x,y+cut],[x-cut,y],[x,y-cut]][n];
+    n?p.lineTo(...from):p.moveTo(...from);cut&&c.t==="round"?p.quadraticCurveTo(x,y,...to):p.lineTo(...to)});
+  const g=new THREE.ExtrudeGeometry(p,{depth:D[t],bevelEnabled:false}),P=g.attributes.position;
+  for(let n=0;n<P.count;n++){const q=[0,0,0];q[u]=P.getX(n);q[v]=P.getY(n);q[t]=P.getZ(n)-D[t]/2;P.setXYZ(n,...q)}g.computeVertexNormals();return g}
 cam=new CameraController(gl.domElement,render);
 const line=(pts,color)=>new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color}));
 function roomGrid(){const{w,h,d}=S.room,p=[],V=(x,y,z)=>new THREE.Vector3(x,y,z),L=(...a)=>p.push(V(...a.slice(0,3)),V(...a.slice(3)));
@@ -54,12 +74,13 @@ function draw(){
   {const{w,h,d}=S.room,P=(a,b,color,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(a,b),new THREE.MeshLambertMaterial({color,polygonOffset:true,polygonOffsetFactor:4}));m.position.set(x,y,z);m.rotation.set(rx,ry,0);room.add(m)};
   P(w,d,"#d9d2c7",w/2,0,d/2,-Math.PI/2,0);P(w,d,"#f7f7f5",w/2,h,d/2,Math.PI/2,0);P(w,h,"#eeebe5",w/2,h/2,0,0,0);P(d,h,"#e4e0d8",0,h/2,d/2,0,Math.PI/2);P(d,h,"#e4e0d8",w,h/2,d/2,0,-Math.PI/2)}
   if(mode.grid)room.add(roomGrid());
-  for(const i of S.items){if(i.off)continue;const g=new THREE.BoxGeometry(i.w,i.h,i.d),on=sel.has(i.id);
+  const ex=box3(S.items.length?S.items:[{x:0,y:0,z:0,w:0,h:0,d:0}]);
+  for(const i of S.items){if(i.off)continue;const g=shape(i),on=sel.has(i.id);
     const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:MAT[i.mat][1],visible:mode.color,transparent:mode.xray,opacity:mode.xray?.4:1,depthWrite:!mode.xray,polygonOffset:true,polygonOffsetFactor:1,emissive:on?"#123c80":"#000"}));
-    m.position.set(i.x+i.w/2,i.y+i.h/2,i.z+i.d/2);m.userData.id=i.id;
+    m.position.set(...["x","y","z"].map(k=>{const[lo,hi,z]=ex(k),c=i[k]+i[z]/2;return c+(c-(lo+hi)/2)*boom*(!sel.size||sel.has(i.id))}));m.material.side=THREE.DoubleSide;m.userData.id=i.id;
     if(mode.edges||!mode.color||on)m.add(line([...new THREE.EdgesGeometry(g).attributes.position.array].reduce((a,v,n,r)=>(n%3||a.push(new THREE.Vector3(v,r[n+1],r[n+2])),a),[]),on?"#06f":"#111"));
     world.add(m)}
-  $("#status").textContent=`Элементов: ${S.items.length} · выбрано: ${sel.size}`+chosen().slice(0,1).map(i=>` · ${i.name}: ${i.w}×${i.h}×${i.d} мм`).join("")+" · Двойной щелчок: свойства";
+  $("#status").style.background="";$("#status").textContent=`Элементов: ${S.items.length} · выбрано: ${sel.size}`+chosen().slice(0,1).map(i=>` · ${i.name}: ${i.w}×${i.h}×${i.d} мм`).join("")+" · Двойной щелчок: свойства";
   panel();render();
 }
 // действия
@@ -72,8 +93,6 @@ function rows(){const m=new Map();for(const i of S.items){if(!i.rep)continue;con
 const HEAD=["Наименование","Длина","Ширина","Толщина","Кол-во","Материал","Кромка"];
 const download=(name,text,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)};
 const dlg=$("#dlg");
-function report(){dlg.innerHTML=`<h3>Список деталей</h3><div style="overflow:auto;max-height:60vh"><table><tr>${HEAD.map(h=>`<th>${h}</th>`).join("")}</tr>${rows().map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div><p><button id="csv">Скачать для Excel (CSV)</button><button id="x">Закрыть</button></p>`;dlg.showModal();
-  $("#csv").onclick=()=>download("detali.csv","\ufeff"+[HEAD,...rows()].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\r\n"),"text/csv");$("#x").onclick=()=>dlg.close()}
 function props(){const i=chosen()[0];if(!i)return;
   const num=(k,t,min=0)=>`<label>${t} <input type="number" name="${k}" value="${i[k]}" min="${min}" required></label>`,chk=(k,t)=>`<label><input type="checkbox" name="${k}" ${i[k]?"checked":""}> ${t}</label>`,opt=(k,l)=>`<select name="${k}">${l.map(([v,t])=>`<option value="${v}" ${i[k]==v?"selected":""}>${t}</option>`).join("")}</select>`;
   const tabs={"Общее":`<label>Наименование <input name="name" value="${esc(i.name)}" size="34"></label>`,"Позиция":num("x","Влево")+num("y","Вниз")+num("z","Назад"),"Размеры":num("w","Ширина",1)+num("h","Высота",1)+num("d","Глубина",1),
@@ -110,6 +129,7 @@ cut:"M7 4l9 13M17 4 8 17M6 17a2 2 0 1 0 .1 0M18 17a2 2 0 1 0 .1 0",copy:"M8 8h12
 color:"M5 8l7-4 7 4v8l-7 4-7-4zM5 8l7 4 7-4M12 12v8",edges:"M5 5h14v14H5z",xray:"M4 8h12v12H4zM8 4h12v12",dims:"M3 12h18M3 7v10M21 7v10M7 9l-4 3 4 3m10-6 4 3-4 3",grid:"M4 4h16v16H4zM4 10h16M4 15h16M9 4v16M15 4v16",names:"M4 18 9 6l5 12M6 14h6M17 11a3 3 0 1 0 .1 0m3 0v7",fit:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
 al:"M4 3v18M7 7h12v4H7zM7 14h8v4H7z",ar:"M20 3v18M5 7h12v4H5zM9 14h8v4H9z",at:"M3 4h18M7 7h4v12H7zM14 7h4v8h-4z",ab:"M3 20h18M7 5h4v12H7zM14 9h4v8h-4z",cx:"M12 3v18M5 7h14v4H5zM8 14h8v4H8z",cz:"M3 12h18M7 5h4v14H7zM14 8h4v8h-4z",front:"M4 20h16M12 4v12m-4-4 4 4 4-4",back:"M4 4h16M12 20V8m-4 4 4-4 4 4",
 sx:"M4 4v16M20 4v16M10 7h4v10h-4z",sy:"M4 4h16M4 20h16M7 10h10v4H7z",sz:"M4 8l6-4M14 20l6-4M9 10h6v4H9z",select:"M6 3l12 10h-6l-2 7z",add:"M4 8h16v8H4zM12 3v3m0 12v3M5 4l2 2m12-2-2 2",drop:"M14 4l6 6-3 1-7 8-4 1 1-4 8-7z",rot:"M19 12a7 7 0 1 1-3-6M16 2v5h-5",mirror:"M12 3v18M9 7l-6 10h6zM15 7l6 10h-6z",group:"M3 3h18v18H3zM7 7h6v6H7zM11 11h6v6h-6z",ungroup:"M3 3h8v8H3zM13 13h8v8h-8z",hide:"M3 12q9-10 18 0-9 10-18 0zM4 20 20 4",show:"M3 12q9-10 18 0-9 10-18 0zM12 10a2 2 0 1 0 .1 0",room:"M3 3h18v18H3zM3 3l5 5h8l5-5M8 8v8l-5 5M16 8v8l5 5M8 16h8",sample:"M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"};
+Object.assign(IC,{orbit:"M12 4a8 8 0 1 0 8 8M20 6v6h-6",pan:"M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3",ruler:"M3 16 16 3l5 5L8 21zM8 11l2 2M12 7l2 2",dim:"M4 17h16M4 12v10M20 12v10M9 4h6v6H9z",dimclear:"M3 17h18M7 5l10 8M17 5 7 13",mirry:"M3 12h18M7 9l5-6 5 6zM7 15l5 6 5-6z",mirrz:"M4 20 20 4M5 5h7L5 12zM19 19h-7l7-7z",move:"M4 8h9v9H4zM11 4h9v9M14 19h6m-3-3v6",explode:"M9 9h6v6H9zM4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3",replace:"M4 7h13l-3-3M20 17H7l3 3",shape:"M4 20V4h9a7 7 0 0 1 7 7v9z"});
 let brush=null,tab="Элементы";const box3=l=>k=>{const s={x:"w",y:"h",z:"d"}[k];return[Math.min(...l.map(i=>i[k])),Math.max(...l.map(i=>i[k]+i[s])),s]};
 const center=k=>{const l=chosen();if(l.length<2)return;const[lo,hi,z]=box3(l)(k);edit(i=>i[k]=Math.round((lo+hi-i[z])/2))};
 const spread=k=>{const l=chosen().sort((a,b)=>a[k]-b[k]);if(l.length<3)return alert("Выберите минимум 3 детали");const[lo,hi,z]=box3(l)(k),gap=(hi-lo-l.reduce((n,i)=>n+i[z],0))/(l.length-1);change(()=>{let p=lo;for(const i of l){if(!i.lock)i[k]=Math.round(p);p+=i[z]+gap}})};
@@ -127,13 +147,40 @@ function panel(){const i=chosen()[0],num=(k,t)=>`<label>${t}<input type="number"
   $("#side").innerHTML=`<div class="tabs">${["Элементы","Материалы","Структура","Свойства"].map(t=>`<button data-tab="${t}" class="${t===tab?"on":""}">${t}</button>`).join("")}<button data-a="drawer" class="close">✕</button></div>${h}`}
 $("#side").addEventListener("change",e=>{const el=e.target,i=chosen()[0];if(!i||!el.name)return;let v=el.type==="checkbox"?el.checked:el.name==="name"||el.name==="mat"?el.value:Math.round(+el.value);
   if("whd".includes(el.name)&&el.name.length===1)v=Math.max(1,v);if(el.name==="eL"||el.name==="eW")v=Math.max(0,Math.min(2,v));if(i.lock&&el.name!=="lock")return draw();change(()=>i[el.name]=v)});
+const say=m=>{const e=$("#status");e.textContent=m;e.style.background="#ffe08a"};
+const setTool=t=>()=>{tool=t;dropping=false;brush=null;measure=[];draw();bars();say({select:"Выбрать и двигать. Пустое место: вращение, Shift + тянуть: рамка",orbit:"Орбита: тяните, чтобы вращать",pan:"Панорама: тяните, чтобы сдвигать",ruler:"Рулетка: щёлкните две точки",dim:"Размерная линия: щёлкните две точки"}[t])};
+function form(title,html,done){dlg.innerHTML=`<form method="dialog"><h3>${title}</h3>${html}<p><button value="ok">ОК</button><button value="no" formnovalidate>Отмена</button></p></form>`;const f=dlg.firstChild;f.onsubmit=e=>{if(e.submitter.value==="ok")done(Object.fromEntries(new FormData(f)))};dlg.showModal()}
+const mats=(n)=>`<select name="${n}">${Object.entries(MAT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select>`;
+const field=(n,t,v=0)=>`<label>${t} <input type="number" name="${n}" value="${v}" required></label>`;
+const flip=(k,z)=>()=>{const l=chosen();if(!l.length)return;const[lo,hi]=box3(l)(k);edit(i=>i[k]=lo+hi-i[k]-i[z])};
+const clone=()=>form("Сдвинуть / клонировать",field("x","dX, мм")+field("y","dY, мм")+field("z","dZ, мм")+field("a","Поворот (0 или 90)")+field("n","Количество копий (0: только сдвиг)"),v=>change(()=>{const src=chosen().filter(i=>!i.lock).map(i=>({...i})),n=Math.min(200,Math.max(0,Math.round(+v.n)));
+  const put=(i,m)=>{for(const k of["x","y","z"])i[k]=Math.max(0,i[k]+ +v[k]*m);if((+v.a*m)%180)[i.w,i.d]=[i.d,i.w]};
+  if(!n)return chosen().forEach(i=>i.lock||put(i,1));sel.clear();for(let m=1;m<=n;m++)for(const o of src){const c={...o,id:S.next++,g:0};put(c,m);S.items.push(c);sel.add(c.id)}}));
+const explode=()=>{const to=boom?0:.6,from=boom,t0=performance.now();mode.explode=!!to;bars();const step=t=>{const k=Math.min(1,Math.max(0,(t-t0)/400));boom=from+(to-from)*k;draw();if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);say(to?"Сборка разнесена. Нажмите ещё раз, чтобы собрать":"Сборка собрана")};
+const replace=()=>form("Замена материала",`<label>Заменить ${mats("a")}</label><label>на ${mats("b")}</label>`,v=>{const l=S.items.filter(i=>i.mat===v.a&&!i.lock);change(()=>l.forEach(i=>i.mat=v.b));say(`Заменено деталей: ${l.length}`)});
+const corners=()=>form("Редактор формы: углы детали",field("r","Радиус или размер среза, мм",50)+`<label>Тип <select name="t"><option value="round">Скругление</option><option value="cut">Срез</option></select></label>`+["Левый нижний","Правый нижний","Правый верхний","Левый верхний"].map((t,n)=>`<label><input type="checkbox" name="c${n}"> ${t}</label>`).join(""),v=>edit(i=>i.cr={r:Math.max(0,+v.r),t:v.t,c:[0,1,2,3].map(n=>!!v["c"+n])}));
+function report(n=0){const R=rows(),price=S.price??={},M=new Map;for(const[,L,W,t,q,mat]of R){const k=mat+", "+t+" мм";M.set(k,(M.get(k)??0)+L*W*q/1e6)}
+  const table=(h,r)=>`<div style="overflow:auto;max-height:55vh"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  const sum=[...M].reduce((a,[k,m])=>a+m*(price[k]??0),0),off=S.discount??0;
+  dlg.innerHTML=`<div class="bar">${["Список деталей","Потребность в материалах","Расчёт стоимости"].map((t,k)=>`<button data-r="${k}" class="${k===n?"on":""}">${t}</button>`).join("")}</div>`+
+  [()=>table(HEAD,R.map(r=>r.map(esc))),()=>table(["Материал","м²","Листов 2750×1830 (примерно, запас 15%)"],[...M].map(([k,m])=>[k,m.toFixed(2),Math.ceil(m/(2.75*1.83*.85))])),
+   ()=>table(["Материал","м²","Цена за м²","Сумма"],[...M].map(([k,m])=>[k,m.toFixed(2),`<input type="number" min="0" data-price="${k}" value="${price[k]??0}">`,Math.round(m*(price[k]??0))]))+`<label>Скидка, % <input type="number" id="off" value="${off}"></label><b>Итого: ${Math.round(sum*(1-off/100))}</b>`][n]()+`<p><button id="csv">Скачать список (CSV)</button><button id="x">Закрыть</button></p>`;
+  if(!dlg.open)dlg.showModal();dlg.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>report(+b.dataset.r));
+  dlg.querySelectorAll("input").forEach(el=>el.onchange=()=>{el.dataset.price?price[el.dataset.price]=Math.max(0,+el.value):S.discount=Math.min(100,Math.max(0,+el.value));store();report(2)});
+  $("#csv").onclick=()=>download("detali.csv","\ufeff"+[HEAD,...R].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\r\n"),"text/csv");$("#x").onclick=()=>dlg.close()}
+Object.assign(A,{select:["Выбрать / двигать",setTool("select")],orbit:["Орбита",setTool("orbit")],pan:["Панорама",setTool("pan")],ruler:["Рулетка",setTool("ruler")],dim:["Размерная линия",setTool("dim")],dimclear:["Удалить размерные линии",()=>{measure=[];change(()=>S.dims=[])}],
+  drop:["Пипетка",()=>{const on=!dropping;setTool("select")();dropping=on;bars();say(on?"Пипетка: щёлкните по детали, чтобы взять материал":"Пипетка выключена")}],
+  mirror:["Отразить по X",flip("x","w")],mirry:["Отразить по Y",flip("y","h")],mirrz:["Отразить по Z",flip("z","d")],move:["Сдвинуть / клонировать",clone],explode:["Взрыв сборки",explode],replace:["Замена материала",replace],shape:["Форма: углы детали",corners],rep:["Σ Отчёт",()=>report()]});
+for(const[keys,min]of[["props rot mirror mirry mirrz move shape dup copy cut del group ungroup hide",1],["al ar at ab front back cx cz",2],["sx sy sz",3],["paste",0],["undo",0],["redo",0]])for(const k of keys.split(" ")){const[t,fn]=A[k];A[k]=[t,()=>{
+  if(min&&chosen().length<min)return say(min===1?"Сначала выберите деталь":`Выберите минимум ${min} детали`);if(k==="paste"&&!clip.length)return say("Буфер пуст. Сначала скопируйте деталь (Ctrl+C)");
+  if((k==="undo"&&!past.length)||(k==="redo"&&!future.length))return say("Отменять или повторять нечего");fn();if(!dlg.open)say("Готово: "+t)}]}
 const ctx=$("#ctx");function menu(x,y){ctx.innerHTML="props copy dup rot mirror group ungroup hide del".split(" ").map(k=>`<button data-a="${k}">${A[k][0]}</button>`).join("");ctx.style.display="flex";ctx.style.left=Math.min(x,innerWidth-190)+"px";ctx.style.top=Math.min(y,innerHeight-300)+"px"}
 addEventListener("pointerdown",e=>{if(!ctx.contains(e.target))ctx.style.display="none"},true);addEventListener("click",()=>ctx.style.display="none");
 const btn=k=>`<button data-a="${k}" class="${mode[k]?"on":""}">${A[k][0]}</button>`;
-const icon=k=>`<button data-a="${k}" title="${A[k][0]}" aria-label="${A[k][0]}" class="${mode[k]||(k==="drop"&&brush)?"on":""}"><svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg></button>`;
-function bars(){$("#tools").innerHTML=["new open save undo redo cut copy paste dup del props rep send room sample","color edges xray names dims grid fit al ar at ab back front cx cz sx sy sz"].map(r=>`<div class="row">${r.split(" ").map(icon).join("")}</div>`).join("");
-  $("#left").innerHTML="select add drop rot mirror group ungroup hide show".split(" ").map(icon).join("")}
-$("#menus").innerHTML=[["Файл","new open save"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","color edges xray dims grid fit hide show"],["Элемент","props rot al ar at ab"],["Инструменты","rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
+const icon=k=>`<button data-a="${k}" title="${A[k][0]}" aria-label="${A[k][0]}" class="${mode[k]||((k==="drop"&&dropping)||k===tool)?"on":""}"><svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg></button>`;
+function bars(){$("#tools").innerHTML=["new open save undo redo cut copy paste dup del props move shape replace rep send room sample","color edges xray names dims grid fit al ar at ab back front cx cz sx sy sz explode dimclear"].map(r=>`<div class="row">${r.split(" ").map(icon).join("")}</div>`).join("");
+  $("#left").innerHTML="select orbit pan ruler dim add drop rot mirror mirry mirrz group ungroup hide show".split(" ").map(icon).join("")}
+$("#menus").innerHTML=[["Файл","new open save"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","color edges xray dims grid fit hide show"],["Элемент","props rot al ar at ab"],["Инструменты","ruler dim dimclear move shape replace explode rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
 const VIEWS=[["Перспектива",()=>{cam.ortho=false;cam.yaw=.2;cam.pitch=.3;cam.extents(new THREE.Box3(new THREE.Vector3(),new THREE.Vector3(S.room.w,S.room.h,S.room.d)));cam.zoom(.75)}],["Аксонометрия",look("iso",true)],["Сверху",look("top",true)],["Спереди",look("front",true)],["Справа",look("right",true)],["Сзади",look("back",true)],["Слева",look("left",true)]];
 $("#tabs").innerHTML=VIEWS.map(([t],n)=>`<button data-v="${n}">${t}</button>`).join("");
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;document.querySelectorAll("#menus details[open]").forEach(x=>{if(!e.target.closest("summary"))x.open=false});if(!d)return;
@@ -149,10 +196,16 @@ const two=()=>{const[a,b]=[...fingers.values()];return{d:Math.hypot(a.x-b.x,a.y-
 const scr=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(cam.camera),r=c.getBoundingClientRect();return[(p.x+1)/2*r.width+r.left,(1-p.y)/2*r.height+r.top]};
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);
   if(e.pointerType==="touch"){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){if(drag?.moved){S=JSON.parse(drag.before);draw()}drag=null;box.style.display="none";pinch=two();return}}
+  if(e.button===0&&tool==="select"&&!dropping){const h=cast(e).intersectObjects(gizmo.children.filter(o=>o.isMesh),false)[0];if(h){const u=h.object.userData,i=S.items.find(n=>n.id===u.id);drag={handle:u,from:h.object.position.clone(),start:{...i},before:snap(),x0:e.clientX,y0:e.clientY};return}}
+  if(e.button===0&&(tool==="orbit"||tool==="pan")){drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,button:tool==="pan"?2:0,nav:true};return}
+  if(e.button===0&&(tool==="ruler"||tool==="dim")){const h=cast(e).intersectObjects([...world.children.filter(o=>o.isMesh),...room.children.filter(o=>o.isMesh)],false)[0];if(!h)return;let p=h.point.clone();const i=S.items.find(n=>n.id===h.object.userData.id);
+    if(i)for(let n=0;n<8;n++){const q=V(i.x+(n&1?i.w:0),i.y+(n&2?i.h:0),i.z+(n&4?i.d:0)),sc=scr(q.x,q.y,q.z);if(Math.hypot(sc[0]-e.clientX,sc[1]-e.clientY)<18)p=q}
+    if(measure.length!==1){measure=[p];render();return say("Щёлкните вторую точку")}measure.push(p);const[a,b]=measure;
+    if(tool==="dim"){measure=[];change(()=>(S.dims??=[]).push([a.toArray(),b.toArray()]))}else render();return say(`X ${Math.round(Math.abs(b.x-a.x))} · Y ${Math.round(Math.abs(b.y-a.y))} · Z ${Math.round(Math.abs(b.z-a.z))} · по прямой ${Math.round(a.distanceTo(b))} мм`)}
   const ctrl=e.ctrlKey||e.metaKey||held.ctrl,add=ctrl||e.shiftKey||held.shift,hit=e.button===0&&cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];
   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,button:e.button,hit:!!hit,add,shift:e.shiftKey};
-  if(!hit){drag.box=e.button===0&&!e.altKey&&(e.pointerType==="mouse"||held.box);return}
-  if(brush){const x=S.items.find(n=>n.id===hit.object.userData.id);drag=null;if(!x.lock)change(()=>x.mat=brush);return}
+  if(!hit){drag.box=e.button===0&&(add||held.box);return}
+  if(dropping){const x=S.items.find(n=>n.id===hit.object.userData.id);drag=null;if(!brush){brush=x.mat;return say(`Взят материал: ${MAT[brush][0]}. Нажмите на деталь для окраски`)}if(x.lock)return say("Деталь заблокирована");change(()=>x.mat=brush);return say("Покрашено: "+MAT[brush][0])}
   const id=hit.object.userData.id,ids=withGroup([id]);if(add){const off=sel.has(id);ids.forEach(i=>off?sel.delete(i):sel.add(i))}else if(!sel.has(id))sel=new Set(ids);
   const flat=!(held.shift||e.shiftKey)&&Math.abs(cam.pitch)>.15,dir=cam.basis().dir;
   drag.plane=new THREE.Plane().setFromNormalAndCoplanarPoint(flat?new THREE.Vector3(0,1,0):new THREE.Vector3(dir.x,0,dir.z).normalize(),hit.point);
@@ -160,6 +213,11 @@ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);
 c.onpointermove=e=>{if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch){if(fingers.size===2){const n=two();cam.pan(n.x-pinch.x,n.y-pinch.y);if(n.d)cam.zoom(pinch.d/n.d,ndc({clientX:n.x,clientY:n.y}));pinch=n}return}
   if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(drag.handle){const{k,z,side}=drag.handle,o=drag.start,i=S.items.find(n=>n.id===o.id),a=V(+(k==="x"),+(k==="y"),+(k==="z")),ry=cast(e).ray,w=drag.from.clone().sub(ry.origin),b=a.dot(ry.direction);if(1-b*b<.01)return;
+    let t=Math.round((b*ry.direction.dot(w)-a.dot(w))/(1-b*b));const u={x:"w",y:"h",z:"d"},end=o[k]+o[z];
+    const near=e.altKey||held.alt?[]:S.items.filter(n=>n.id!==o.id&&!n.off&&["x","y","z"].filter(q=>q!==k).every(q=>n[q]<o[q]+o[u[q]]&&o[q]<n[q]+n[u[q]]));
+    if(side>0){const max=Math.min(S.room[z],...near.filter(n=>n[k]>=end).map(n=>n[k]));i[z]=Math.max(1,Math.min(o[z]+t,max-o[k]))}
+    else{const min=Math.max(0,...near.filter(n=>n[k]+n[u[k]]<=o[k]).map(n=>n[k]+n[u[k]]));i[k]=Math.max(min,Math.min(o[k]+t,end-1));i[z]=end-i[k]}drag.moved=true;draw();return}
   if(drag.box){const r=view.getBoundingClientRect(),w=e.clientX-drag.x0;Object.assign(box.style,{display:"block",left:Math.min(e.clientX,drag.x0)-r.left+"px",top:Math.min(e.clientY,drag.y0)-r.top+"px",width:Math.abs(w)+"px",height:Math.abs(e.clientY-drag.y0)+"px",borderStyle:w<0?"dashed":"solid",borderColor:w<0?"#0a0":"#06f"});return}
   if(!drag.hit){drag.x=e.clientX;drag.y=e.clientY;drag.button===2||(drag.button===1&&drag.shift)?cam.pan(dx,dy):cam.orbit(dx,dy);return}
   if(!drag.moved&&Math.hypot(dx,dy)<6)return;const p=cast(e).ray.intersectPlane(drag.plane,new THREE.Vector3());if(!p)return;drag.moved=true;
@@ -173,12 +231,13 @@ c.onpointerup=c.onpointercancel=e=>{fingers.delete(e.pointerId);if(pinch){if(!fi
     if(!drag.add)sel.clear();if(r-l>5||b-t>5)for(const i of S.items){if(i.off)continue;const q=[0,1,2,3,4,5,6,7].map(n=>scr(i.x+(n&1?i.w:0),i.y+(n&2?i.h:0),i.z+(n&4?i.d:0))),X=q.map(p=>p[0]),Y=q.map(p=>p[1]);
       if(cross?Math.max(...X)>=l&&Math.min(...X)<=r&&Math.max(...Y)>=t&&Math.min(...Y)<=b:Math.min(...X)>=l&&Math.max(...X)<=r&&Math.min(...Y)>=t&&Math.max(...Y)<=b)sel.add(i.id)}draw()}
   if(drag?.button===2&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){const h=cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];if(h){const id=h.object.userData.id;if(!sel.has(id)){sel=new Set(withGroup([id]));draw()}menu(e.clientX,e.clientY)}}
+  if(drag&&!drag.handle&&!drag.nav&&!drag.hit&&!drag.box&&drag.button===0&&sel.size&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){sel.clear();draw()}
   if(drag?.moved){past.push(drag.before);future=[];store()}drag=null};
 c.ondblclick=()=>props();
 c.addEventListener("wheel",e=>{e.preventDefault();cam.zoom(e.deltaY>0?1.12:.89,ndc(e))},{passive:false});
 document.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>b.classList.toggle("on",held[b.dataset.mod]=!held[b.dataset.mod]));
 addEventListener("keydown",e=>{if(dlg.open)return;
-  if(e.code==="Escape"){brush=null;bars();sel.clear();return draw()}
+  if(e.code==="Escape"){tool="select";dropping=false;brush=null;measure=[];bars();sel.clear();return draw()}
   const mv={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",1],ArrowDown:["y",-1],PageUp:["z",-1],PageDown:["z",1]}[e.code],list=chosen().filter(i=>!i.lock);
   if(mv&&list.length){e.preventDefault();return change(()=>shift(list,{x:0,y:0,z:0,[mv[0]]:mv[1]*(e.shiftKey?10:1)},e.altKey))}
   const c2=e.ctrlKey||e.metaKey,extra=c2?{KeyA:"all",KeyX:"cut",KeyC:"copy",KeyV:"paste",KeyG:e.shiftKey?"ungroup":"group"}[e.code]:0;if(extra){e.preventDefault();return A[extra][1]()}const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
