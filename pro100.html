@@ -10,7 +10,7 @@ main{flex:1;display:flex;min-height:0}#view{flex:1;position:relative;background:
 aside{width:180px;overflow:auto;border-left:1px solid #bbb;padding:4px}aside button{display:block;width:100%;text-align:left}aside i{display:inline-block;width:14px;height:14px;border:1px solid #555;margin-right:6px;vertical-align:-2px}
 dialog{border:1px solid #888;border-radius:8px;width:min(520px,92vw);padding:12px}fieldset{border:0;padding:8px 0;display:none}fieldset.on{display:block}label{display:block;margin:5px 0}input,select{font:inherit}input[type=number]{width:90px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:2px 5px}
-#box{position:absolute;display:none;pointer-events:none;border:1px solid #06f;background:#06f2}#mods{display:none}
+#box{position:absolute;z-index:5;display:none;pointer-events:none;border:1px solid #06f;background:#06f2}#mods{display:none}
 aside{width:250px}#tools,#left{background:#f0f0f0}#tools{display:block}.row{display:flex;flex-wrap:wrap;gap:1px}#tools button,#left button{width:30px;height:30px;padding:3px;border:1px solid transparent}
 #left{display:flex;flex-direction:column;border-right:1px solid #bbb;overflow:auto}button svg{width:22px;height:22px;fill:none;stroke:#1d3c6e;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}button.on{background:#cde8ff;border-color:#69c}
 .tabs{display:flex;flex-wrap:wrap}aside .tabs button{width:auto}aside input:not([type=checkbox]),aside select{width:100%;box-sizing:border-box}.line{display:flex}.line button:first-child{flex:1}aside .line button+button{width:30px}
@@ -26,6 +26,12 @@ body.docking{cursor:grabbing}body.docking #tools,body.docking #left,body.docking
 #ctx{min-width:230px;max-height:calc(100dvh - 8px);overflow-y:auto;overflow-x:hidden;box-shadow:0 4px 18px #0005;padding:3px;user-select:none;color:#111}
 #ctx button{display:flex;align-items:center;gap:8px;width:100%;flex:0 0 auto;padding:3px 10px 3px 6px;border:0;background:none;font-size:14px;color:#111;white-space:nowrap}#ctx button:hover,#ctx summary:hover{background:#cce4f7}
 #ctx svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:#1d3c6e;stroke-width:1.5}#ctx hr{width:100%;margin:3px 0;border:0;border-top:1px solid #ccc}#ctx details{flex:0 0 auto}#ctx summary{cursor:pointer;padding:5px 8px;font-size:14px;font-weight:600}
+dialog.prop{position:fixed;margin:0;padding:0;width:390px;max-width:96vw;z-index:30;border:1px solid #999;border-radius:8px;background:#f3f3f3;color:#111;box-shadow:0 8px 28px #0006;font-size:14px}
+.prop header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;cursor:move;touch-action:none;user-select:none}.prop header button{border:0;background:none;color:#111}
+.prop form>.ck{padding:0 12px}.prop nav{display:flex;padding:6px 8px 0;gap:2px}.prop nav button{border:1px solid transparent;border-bottom:0;background:none;color:#111;padding:4px 8px}.prop nav button.on{background:#fff;border-color:#ccc}
+.prop section{background:#fff;margin:0 8px;border:1px solid #ccc;padding:12px;height:min(330px,52vh);overflow:auto}.prop section>label:not(.ck){display:block;margin:6px 0}.prop section>label:not(.ck) input,.prop section>label:not(.ck) select{display:block;width:100%}
+.prop .ln{display:flex;align-items:center;gap:8px;margin:8px 0}.prop .ln span{width:110px;text-align:right}.prop .ln input[type=number]{width:110px;font-size:15px}.prop .ck{display:block;margin:7px 0}.prop fieldset{display:block;border:1px solid #ccc;margin-top:10px}
+.prop footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 12px}.prop footer button{min-width:92px;padding:5px;background:#fff;color:#111;border:1px solid #aaa;border-radius:4px}.prop footer button[value=ok]{border-color:#1568c9}
 </style></head><body>
 <div class="bar"><b style="color:#1457b8">PRO100 β</b><button onclick="location.href='index.html'">← Шкафы и раскрой</button><span id="menus" class="bar" style="border:0"></span></div>
 <div class="bar" id="tools"></div>
@@ -57,9 +63,13 @@ let cam,tool="select",dropping=false,boom=0,measure=[];
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const lab=(p,t)=>{const q=p.clone().project(cam.camera);if(q.z<1)labels.insertAdjacentHTML("beforeend",`<span class="lb" style="left:${(q.x+1)*50}%;top:${(1-q.y)*50}%">${t}</span>`)};
 const dim=(a,b,color="#1457b8")=>{const l=line([a,b],color);l.material.depthTest=false;gizmo.add(l);lab(a.clone().lerp(b,.5),Math.round(a.distanceTo(b)))};
+let selDim=null;const dropDim=()=>{const n=selDim;selDim=null;if(n!==null&&S.dims?.[n])change(()=>S.dims.splice(n,1));say("Размерная линия удалена")};
+addEventListener("keydown",e=>{if(selDim===null||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();e.stopImmediatePropagation();dropDim()}else if(e.key==="Escape"){selDim=null;render()}},true);
 function render(){if(!cam)return;gizmo.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});gizmo.clear();labels.innerHTML="";
   if(mode.dims||mode.names)for(const i of S.items)if(!i.off)lab(V(i.x+i.w/2,i.y+i.h/2,i.z+i.d),(mode.names?esc(i.name)+" ":"")+(mode.dims?`${i.w}×${i.h}×${i.d}`:""));
-  for(const[a,b]of S.dims??[])dim(V(...a),V(...b),"#111");if(measure.length===2)dim(...measure,"#c00");
+  (S.dims??[]).forEach(([a,b],n)=>{const on=n===selDim;dim(V(...a),V(...b),on?"#d32222":"#111");const el=labels.lastElementChild;if(!el)return;el.style.cssText+=";pointer-events:auto;cursor:pointer"+(on?";background:#d32222;color:#fff;font-size:14px;padding:2px 6px":"");if(on)el.textContent+=" ✕";
+  el.onpointerdown=e=>{e.stopPropagation();if(n===selDim)return dropDim();selDim=n;render();say("Размерная линия выделена. ✕ на ней или клавиша Delete: удалить")}});
+  for(const i of S.items)if(i.showDim&&!i.off&&!mode.dims)lab(V(i.x+i.w/2,i.y+i.h/2,i.z+i.d),`${i.w}×${i.h}×${i.d}`);if(measure.length===2)dim(...measure,"#c00");
   const l=chosen().filter(i=>!i.off);
   if(l.length===1&&!boom){const i=l[0],c=V(i.x+i.w/2,i.y+i.h/2,i.z+i.d/2);
     if(i.x)dim(V(0,c.y,c.z),V(i.x,c.y,c.z));if(i.y)dim(V(c.x,0,c.z),V(c.x,i.y,c.z));if(i.z)dim(V(c.x,c.y,0),V(c.x,c.y,i.z));
@@ -106,14 +116,31 @@ function rows(){const m=new Map();for(const i of S.items){if(!i.rep)continue;con
 const HEAD=["Наименование","Длина","Ширина","Толщина","Кол-во","Материал","Кромка"];
 const download=(name,text,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)};
 const dlg=$("#dlg");
-function props(){const i=chosen()[0];if(!i)return;
-  const num=(k,t,min=0)=>`<label>${t} <input type="number" name="${k}" value="${i[k]}" min="${min}" required></label>`,chk=(k,t)=>`<label><input type="checkbox" name="${k}" ${i[k]?"checked":""}> ${t}</label>`,opt=(k,l)=>`<select name="${k}">${l.map(([v,t])=>`<option value="${v}" ${i[k]==v?"selected":""}>${t}</option>`).join("")}</select>`;
-  const tabs={"Общее":`<label>Наименование <input name="name" value="${esc(i.name)}" size="34"></label>`,"Позиция":num("x","Влево")+num("y","Вниз")+num("z","Назад"),"Размеры":num("w","Ширина",1)+num("h","Высота",1)+num("d","Глубина",1),
-    "Материал":`<label>Материал ${opt("mat",Object.entries(MAT).map(([k,v])=>[k,v[0]]))}</label><label>Угол ${opt("angle",[[0,"0°"],[90,"90°"]])}</label>`,
-    "Отчёты":chk("rep","Список деталей")+num("eL","Кромка по длине (сторон 0–2)")+num("eW","Кромка по ширине (сторон 0–2)")+`<label>Ориентация ${opt("orient",[["auto","по углу материала"],["keep","не менять"],["swap","переключить длина/ширина"]])}</label>`};
-  dlg.innerHTML=`<form method="dialog"><b>Свойства</b>${chk("lock","Заблокировать")}<div class="bar">${Object.keys(tabs).map((t,n)=>`<button type="button" data-n="${n}" class="${n?"":"on"}">${t}</button>`).join("")}</div>${Object.values(tabs).map((h,n)=>`<fieldset class="${n?"":"on"}">${h}</fieldset>`).join("")}<p><button value="ok">ОК</button><button value="no" formnovalidate>Отмена</button></p></form>`;
-  const f=dlg.querySelector("form");f.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>f.querySelectorAll("[data-n],fieldset").forEach((e,n)=>e.classList.toggle("on",n%5==b.dataset.n)));
-  f.onsubmit=e=>{if(e.submitter.value!=="ok")return;change(()=>{for(const el of f.querySelectorAll("[name]"))i[el.name]=el.type==="checkbox"?el.checked:el.type==="number"||el.name==="angle"?+el.value:el.value;i.eL=Math.min(2,i.eL);i.eW=Math.min(2,i.eW)})};dlg.showModal()}
+const unprop=()=>{if(dlg.classList.contains("prop")){dlg.close();dlg.className="";dlg.removeAttribute("style")}};
+let propPos=null;
+function props(){const i=chosen()[0];if(!i)return;unprop();if(dlg.open)dlg.close();const id=i.id;
+  const num=(k,t,min=0,extra="")=>`<div class="ln"><span>${t}</span><input type="number" name="${k}" value="${i[k]}" min="${min}" required>${extra}</div>`,chk=(k,t,on=i[k])=>`<label class="ck"><input type="checkbox" name="${k}" ${on?"checked":""}> ${t}</label>`;
+  const lk=k=>`🔒<input type="checkbox" name="${k}" title="Не менять этот размер мышью" ${i[k]?"checked":""}>`;
+  const t=Math.min(i.w,i.h,i.d),two=[i.h,i.w,i.d];two.splice(two.indexOf(t),1);two.sort((a,b)=>b-a);
+  const radio=(v,x)=>`<label class="ck"><input type="radio" name="orient" value="${v}" ${(i.orient??"auto")===v?"checked":""}> ${x}</label>`;
+  const tabs={"Общее":`<label>Наименование<input name="name" value="${esc(i.name)}"></label>`,
+    "Позиция":num("x","Влево")+num("y","Вниз")+num("z","Назад"),
+    "Размеры":num("w","Ширина",1,lk("lw"))+num("h","Высота",1,lk("lh"))+num("d","Глубина",1,lk("ld"))+chk("prop","Пропорции")+chk("showDim","Показывать размеры"),
+    "Материал":`<p>Наименование: <b id="mn">${MAT[i.mat]?.[0]??i.mat}</b></p><div id="sw" style="height:90px;border:1px solid #999;background:${MAT[i.mat]?.[1]}"></div><label>Выбрать<select name="mat">${Object.entries(MAT).map(([k,v])=>`<option value="${k}" ${i.mat===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>${num("angle","Угол, °")}`,
+    "Отчёты":chk("rep","Список деталей")+num("eL",`Кромка × ${two[0]}`)+num("eW",`Кромка × ${two[1]}`)+chk("inEl","Список элементов",i.inEl!==false)+chk("inMat","Потребность в материалах, м²",i.inMat!==false)+`<fieldset><legend>Изменить ориентацию в отчёте:</legend>${radio("auto","в зависимости от угла наклона материала")}${radio("keep","не менять")}${radio("swap","переключить длина/ширина")}</fieldset>`};
+  dlg.className="prop";dlg.innerHTML=`<form><header><b>Свойства</b><button type="button" data-x aria-label="Закрыть">✕</button></header>${chk("lock","🔒 Заблокировать")}<nav>${Object.keys(tabs).map((n,k)=>`<button type="button" data-n="${k}" class="${k?"":"on"}">${n}</button>`).join("")}</nav>${Object.values(tabs).map((h,k)=>`<section ${k?"hidden":""}>${h}</section>`).join("")}<footer><button name="ok" value="ok">ОК</button><button type="button" data-x>Отмена</button><button value="apply">Применить</button></footer></form>`;
+  const f=dlg.firstChild;f.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{f.querySelectorAll("section").forEach((e,k)=>e.hidden=k!=b.dataset.n);f.querySelectorAll("[data-n]").forEach(e=>e.classList.toggle("on",e===b))});
+  f.querySelectorAll("[data-x]").forEach(b=>b.onclick=unprop);
+  f.elements.mat.onchange=e=>{const m=MAT[e.target.value];f.querySelector("#mn").textContent=m[0];f.querySelector("#sw").style.background=m[1]};
+  f.onsubmit=e=>{e.preventDefault();const cur=S.items.find(n=>n.id===id);if(!cur)return unprop();const was={...cur};
+    change(()=>{for(const el of f.querySelectorAll("input,select")){if(!el.name||(el.type==="radio"&&!el.checked))continue;cur[el.name]=el.type==="checkbox"?el.checked:el.type==="number"?+el.value:el.value}
+      if(cur.prop){const k=["w","h","d"].find(k=>cur[k]!==was[k]);if(k)for(const o of["w","h","d"])if(o!==k&&Math.min(was.w,was.h,was.d)!==was[o])cur[o]=Math.max(1,Math.round(was[o]*cur[k]/was[k]))}
+      cur.eL=Math.min(2,cur.eL);cur.eW=Math.min(2,cur.eW)});
+    if(e.submitter.value==="ok")unprop();else props()};
+  dlg.show();const put=(x,y)=>{propPos=[Math.max(0,Math.min(x,innerWidth-dlg.offsetWidth)),Math.max(0,Math.min(y,innerHeight-44))];dlg.style.left=propPos[0]+"px";dlg.style.top=propPos[1]+"px"};
+  put(...(propPos??[(innerWidth-dlg.offsetWidth)/2,90]));
+  const h=f.querySelector("header");h.onpointerdown=e=>{if(e.target.dataset.x!==undefined)return;h.setPointerCapture(e.pointerId);const dx=e.clientX-propPos[0],dy=e.clientY-propPos[1];h.onpointermove=m=>put(m.clientX-dx,m.clientY-dy);h.onpointerup=h.onpointercancel=()=>h.onpointermove=null}}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.classList.contains("prop"))unprop()});
 const look=(v,o=false)=>()=>{cam.ortho=o;cam.view(v);fit()};
 const fit=()=>{const b=new THREE.Box3();for(const i of S.items)b.expandByPoint(new THREE.Vector3(i.x,i.y,i.z)).expandByPoint(new THREE.Vector3(i.x+i.w,i.y+i.h,i.z+i.d));if(b.isEmpty())b.set(new THREE.Vector3(),new THREE.Vector3(S.room.w,S.room.h,S.room.d));cam.extents(b)};
 const toggle=k=>()=>{mode[k]=!mode[k];draw();bars()};
@@ -190,7 +217,7 @@ $("#side").addEventListener("change",e=>{const el=e.target,i=chosen()[0];if(!i||
   if("whd".includes(el.name)&&el.name.length===1)v=Math.max(1,v);if(el.name==="eL"||el.name==="eW")v=Math.max(0,Math.min(2,v));if(i.lock&&el.name!=="lock")return draw();change(()=>i[el.name]=v)});
 const say=m=>{const e=$("#status");e.textContent=m;e.style.background="#ffe08a"};
 const setTool=t=>()=>{tool=t;dropping=false;brush=null;measure=[];draw();bars();say({select:"Выбрать и двигать. Пустое место: вращение, Shift + тянуть: рамка",orbit:"Орбита: тяните, чтобы вращать",pan:"Панорама: тяните, чтобы сдвигать",ruler:"Рулетка: щёлкните две точки",dim:"Размерная линия: щёлкните две точки"}[t])};
-function form(title,html,done){dlg.innerHTML=`<form method="dialog"><h3>${title}</h3>${html}<p><button value="ok">ОК</button><button value="no" formnovalidate>Отмена</button></p></form>`;const f=dlg.firstChild;f.onsubmit=e=>{if(e.submitter.value==="ok")done(Object.fromEntries(new FormData(f)))};dlg.showModal()}
+function form(title,html,done){unprop();dlg.innerHTML=`<form method="dialog"><h3>${title}</h3>${html}<p><button value="ok">ОК</button><button value="no" formnovalidate>Отмена</button></p></form>`;const f=dlg.firstChild;f.onsubmit=e=>{if(e.submitter.value==="ok")done(Object.fromEntries(new FormData(f)))};dlg.showModal()}
 const mats=(n)=>`<select name="${n}">${Object.entries(MAT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select>`;
 const field=(n,t,v=0)=>`<label>${t} <input type="number" name="${n}" value="${v}" required></label>`;
 const flip=(k,z)=>()=>{const l=chosen();if(!l.length)return;const[lo,hi]=box3(l)(k);edit(i=>i[k]=lo+hi-i[k]-i[z])};
@@ -206,7 +233,7 @@ function report(n=0){const R=rows(),price=S.price??={},M=new Map;for(const[,L,W,
   dlg.innerHTML=`<div class="bar">${["Список деталей","Потребность в материалах","Расчёт стоимости"].map((t,k)=>`<button data-r="${k}" class="${k===n?"on":""}">${t}</button>`).join("")}</div>`+
   [()=>table(HEAD,R.map(r=>r.map(esc))),()=>table(["Материал","м²","Листов 2750×1830 (примерно, запас 15%)"],[...M].map(([k,m])=>[k,m.toFixed(2),Math.ceil(m/(2.75*1.83*.85))])),
    ()=>table(["Материал","м²","Цена за м²","Сумма"],[...M].map(([k,m])=>[k,m.toFixed(2),`<input type="number" min="0" data-price="${k}" value="${price[k]??0}">`,Math.round(m*(price[k]??0))]))+`<label>Скидка, % <input type="number" id="off" value="${off}"></label><b>Итого: ${Math.round(sum*(1-off/100))}</b>`][n]()+`<p><button id="csv">Скачать список (CSV)</button><button id="x">Закрыть</button></p>`;
-  if(!dlg.open)dlg.showModal();dlg.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>report(+b.dataset.r));
+  if(dlg.className==="prop"){dlg.close();dlg.className="";dlg.removeAttribute("style")}if(!dlg.open)dlg.showModal();dlg.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>report(+b.dataset.r));
   dlg.querySelectorAll("input").forEach(el=>el.onchange=()=>{el.dataset.price?price[el.dataset.price]=Math.max(0,+el.value):S.discount=Math.min(100,Math.max(0,+el.value));store();report(2)});
   $("#csv").onclick=()=>download("detali.csv","\ufeff"+[HEAD,...R].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\r\n"),"text/csv");$("#x").onclick=()=>dlg.close()}
 Object.assign(A,{select:["Выбрать / двигать",setTool("select")],orbit:["Орбита",setTool("orbit")],pan:["Панорама",setTool("pan")],ruler:["Рулетка",setTool("ruler")],dim:["Размерная линия",setTool("dim")],dimclear:["Удалить размерные линии",()=>{measure=[];change(()=>S.dims=[])}],
@@ -285,7 +312,7 @@ const two=()=>{const[a,b]=[...fingers.values()];return{d:Math.hypot(a.x-b.x,a.y-
 const scr=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(cam.camera),r=c.getBoundingClientRect();return[(p.x+1)/2*r.width+r.left,(1-p.y)/2*r.height+r.top]};
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);$("#dist")&&($("#dist").style.display="none");
   if(e.pointerType==="touch"){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){if(drag?.moved){S=JSON.parse(drag.before);draw()}drag=null;box.style.display="none";pinch=two();return}}
-  if(e.button===0&&tool==="select"&&!dropping){const h=cast(e).intersectObjects(gizmo.children.filter(o=>o.isMesh),false)[0];if(h?.object.userData.move){drag={arrow:h.object.userData.move,from:h.point.clone(),start:chosen().map(i=>({...i})),before:snap(),x0:e.clientX,y0:e.clientY};return}if(h){const u=h.object.userData,i=S.items.find(n=>n.id===u.id);drag={handle:u,from:h.object.position.clone(),start:{...i},before:snap(),x0:e.clientX,y0:e.clientY};return}}
+  if(e.button===0&&tool==="select"&&!dropping){const h=cast(e).intersectObjects(gizmo.children.filter(o=>o.isMesh),false)[0];if(h?.object.userData.move){drag={arrow:h.object.userData.move,from:h.point.clone(),start:chosen().map(i=>({...i})),before:snap(),x0:e.clientX,y0:e.clientY};return}if(h){const u=h.object.userData,i=S.items.find(n=>n.id===u.id);if(i["l"+u.z])return say("Этот размер закреплён замком в «Свойствах»");drag={handle:u,from:h.object.position.clone(),start:{...i},before:snap(),x0:e.clientX,y0:e.clientY};return}}
   if(e.button===0&&(tool==="orbit"||tool==="pan")){drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,button:tool==="pan"?2:0,nav:true};return}
   if(e.button===0&&(tool==="ruler"||tool==="dim")){const h=cast(e).intersectObjects([...world.children.filter(o=>o.isMesh),...room.children.filter(o=>o.isMesh)],false)[0];if(!h)return;let p=h.point.clone();const i=S.items.find(n=>n.id===h.object.userData.id);
     if(i)for(let n=0;n<8;n++){const q=V(i.x+(n&1?i.w:0),i.y+(n&2?i.h:0),i.z+(n&4?i.d:0)),sc=scr(q.x,q.y,q.z);if(Math.hypot(sc[0]-e.clientX,sc[1]-e.clientY)<18)p=q}
@@ -293,9 +320,11 @@ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);$("#dist")&&($("#dist").sty
     if(tool==="dim"){measure=[];change(()=>(S.dims??=[]).push([a.toArray(),b.toArray()]))}else render();return say(`X ${Math.round(Math.abs(b.x-a.x))} · Y ${Math.round(Math.abs(b.y-a.y))} · Z ${Math.round(Math.abs(b.z-a.z))} · по прямой ${Math.round(a.distanceTo(b))} мм`)}
   const ctrl=e.ctrlKey||e.metaKey||held.ctrl,add=ctrl||e.shiftKey||held.shift,hit=e.button===0&&cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];
   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,button:e.button,hit:!!hit,add,shift:e.shiftKey};
-  if(!hit){drag.box=e.button===0&&(add||held.box);return}
+  if(selDim!==null){selDim=null;render()}
+if(e.button===0&&ctrl&&!dropping){drag.box=true;drag.one=hit?hit.object.userData.id:null;return}
+if(!hit){drag.box=e.button===0&&(add||held.box);return}
   if(dropping){const x=S.items.find(n=>n.id===hit.object.userData.id);drag=null;if(!brush){brush=x.mat;return say(`Взят материал: ${MAT[brush][0]}. Нажмите на деталь для окраски`)}if(x.lock)return say("Деталь заблокирована");change(()=>x.mat=brush);return say("Покрашено: "+MAT[brush][0])}
-  const id=hit.object.userData.id,ids=withGroup([id]);if(add){const off=sel.has(id);ids.forEach(i=>off?sel.delete(i):sel.add(i))}else if(!sel.has(id))sel=new Set(ids);
+  const id=hit.object.userData.id,ids=withGroup([id]);drag.tapId=add?null:id;if(add){const off=sel.has(id);ids.forEach(i=>off?sel.delete(i):sel.add(i))}else if(!sel.has(id))sel=new Set(ids);
   const flat=!(held.shift||e.shiftKey)&&Math.abs(cam.pitch)>.55,dir=cam.basis().dir;
   drag.plane=new THREE.Plane().setFromNormalAndCoplanarPoint(flat?new THREE.Vector3(0,1,0):new THREE.Vector3(dir.x,0,dir.z).normalize(),hit.point);
   drag.from=hit.point.clone();drag.start=chosen().map(i=>({...i}));drag.before=snap();draw()};
@@ -319,7 +348,10 @@ c.onpointermove=e=>{if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.cli
 function shift(list,delta,free){const d=free?delta:clamp(list,S.items.filter(i=>!sel.has(i.id)&&!i.off),delta);
   for(const[k,s]of[["x","w"],["y","h"],["z","d"]]){const v=Math.max(-Math.min(...list.map(i=>i[k])),Math.min(d[k],S.room[s]-Math.max(...list.map(i=>i[k]+i[s]))));list.forEach(i=>i[k]+=v)}}
 c.onpointerup=c.onpointercancel=e=>{fingers.delete(e.pointerId);if(pinch){if(!fingers.size)pinch=null;return}
-  if(drag?.box){box.style.display="none";const l=Math.min(e.clientX,drag.x0),r=Math.max(e.clientX,drag.x0),t=Math.min(e.clientY,drag.y0),b=Math.max(e.clientY,drag.y0),cross=e.clientX<drag.x0;
+  if(drag&&drag.one!=null&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<=5){const id=drag.one,whole=sel.has(id)&&withGroup([id]).every(n=>sel.has(n))&&withGroup([id]).length>1;
+  if(whole)sel=new Set([id]);else sel.has(id)?sel.delete(id):sel.add(id);box.style.display="none";drag=null;return draw()}
+if(drag?.tapId&&!drag.moved&&e.button===0&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){const g=withGroup([drag.tapId]);if(g.length!==sel.size||!g.every(n=>sel.has(n))){sel=new Set(g);draw()}}
+if(drag?.box){box.style.display="none";const l=Math.min(e.clientX,drag.x0),r=Math.max(e.clientX,drag.x0),t=Math.min(e.clientY,drag.y0),b=Math.max(e.clientY,drag.y0),cross=e.clientX<drag.x0;
     if(!drag.add)sel.clear();if(r-l>5||b-t>5)for(const i of S.items){if(i.off)continue;const q=[0,1,2,3,4,5,6,7].map(n=>scr(i.x+(n&1?i.w:0),i.y+(n&2?i.h:0),i.z+(n&4?i.d:0))),X=q.map(p=>p[0]),Y=q.map(p=>p[1]);
       if(cross?Math.max(...X)>=l&&Math.min(...X)<=r&&Math.max(...Y)>=t&&Math.min(...Y)<=b:Math.min(...X)>=l&&Math.max(...X)<=r&&Math.min(...Y)>=t&&Math.max(...Y)<=b)sel.add(i.id)}draw()}
   if(drag?.button===2&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){const h=cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];if(h){const id=h.object.userData.id;if(!sel.has(id)){sel=new Set(withGroup([id]));draw()}menu(e.clientX,e.clientY)}}
