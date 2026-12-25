@@ -75,10 +75,10 @@ function draw(){
   P(w,d,"#d9d2c7",w/2,0,d/2,-Math.PI/2,0);P(w,d,"#f7f7f5",w/2,h,d/2,Math.PI/2,0);P(w,h,"#eeebe5",w/2,h/2,0,0,0);P(d,h,"#e4e0d8",0,h/2,d/2,0,Math.PI/2);P(d,h,"#e4e0d8",w,h/2,d/2,0,-Math.PI/2)}
   if(mode.grid)room.add(roomGrid());
   const ex=box3(S.items.length?S.items:[{x:0,y:0,z:0,w:0,h:0,d:0}]);
-  for(const i of S.items){if(i.off)continue;const g=shape(i),on=sel.has(i.id);
-    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:MAT[i.mat][1],visible:mode.color,transparent:mode.xray,opacity:mode.xray?.4:1,depthWrite:!mode.xray,polygonOffset:true,polygonOffsetFactor:1,emissive:on?"#123c80":"#000"}));
+  for(const i of S.items){if(i.off){if(mode.ghost){const o=line([],"#999");o.geometry=new THREE.EdgesGeometry(shape(i));o.position.set(i.x+i.w/2,i.y+i.h/2,i.z+i.d/2);world.add(o)}continue}const g=shape(i),on=sel.has(i.id);
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:MAT[i.mat][1],map:mode.tex&&i.mat==="bun"?grain:null,visible:mode.color&&!mode.wire&&!mode.sketch,transparent:mode.xray,opacity:mode.xray?.4:1,depthWrite:!mode.xray,polygonOffset:true,polygonOffsetFactor:1,emissive:on?"#123c80":mode.flat?"#222":"#000"}));
     m.position.set(...["x","y","z"].map(k=>{const[lo,hi,z]=ex(k),c=i[k]+i[z]/2;return c+(c-(lo+hi)/2)*boom*(!sel.size||sel.has(i.id))}));m.material.side=THREE.DoubleSide;m.userData.id=i.id;
-    if(mode.edges||!mode.color||on)m.add(line([...new THREE.EdgesGeometry(g).attributes.position.array].reduce((a,v,n,r)=>(n%3||a.push(new THREE.Vector3(v,r[n+1],r[n+2])),a),[]),on?"#06f":"#111"));
+    if(mode.edges||!mode.color||mode.wire||mode.sketch||on)m.add(line([...new THREE.EdgesGeometry(g).attributes.position.array].reduce((a,v,n,r)=>(n%3||a.push(new THREE.Vector3(v,r[n+1],r[n+2])),a),[]),on?"#06f":mode.wire?MAT[i.mat][1]==="#ffffff"?"#555":"#333":"#111"));
     world.add(m)}
   $("#status").style.background="";$("#status").textContent=`Элементов: ${S.items.length} · выбрано: ${sel.size}`+chosen().slice(0,1).map(i=>` · ${i.name}: ${i.w}×${i.h}×${i.d} мм`).join("")+" · Двойной щелчок: свойства";
   panel();render();
@@ -88,7 +88,7 @@ function add(name,[w,h,d,mat],at){const x=Math.max(0,...S.items.map(i=>i.x+i.w))
 const cabinet=()=>change(()=>{sel.clear();add("Боковина левая",PRE["Боковина"]);const{x,z}=S.items.at(-1);add("Боковина правая",PRE["Боковина"],{x:x+584,z});add("Дно",PRE["Полка"],{x:x+16,z});add("Крышка",PRE["Полка"],{x:x+16,y:704,z});add("Задняя стенка",[600,720,3,"dvp"],{x,z});add("Фасад",PRE["Фасад"],{x:x+1,y:2,z:z+560})});
 const edit=fn=>sel.size&&change(()=>chosen().forEach(i=>{if(!i.lock)fn(i)}));
 const align=(k,s,max)=>{const l=chosen();if(l.length<2)return;const v=max?Math.max(...l.map(i=>i[k]+i[s])):Math.min(...l.map(i=>i[k]));edit(i=>i[k]=max?v-i[s]:v)};
-function rows(){const m=new Map();for(const i of S.items){if(!i.rep)continue;const t=Math.min(i.w,i.h,i.d),a=[i.h,i.w,i.d];a.splice(a.indexOf(t),1);let[L,W]=a.sort((p,q)=>q-p);if((i.orient==="auto"&&i.angle%180)||i.orient==="swap")[L,W]=[W,L];
+function rows(){const m=new Map();for(const i of S.items){if(!i.rep)continue;const t=Math.min(i.w,i.h,i.d),a=[i.h,i.w,i.d];a.splice(a.indexOf(t),1);let[L,W]=a.sort((p,q)=>q-p);if(i.len?L!==i.len:(i.orient==="auto"&&i.angle%180)||i.orient==="swap")[L,W]=[W,L];
   const r=[i.name,L,W,t,MAT[i.mat][0],`${i.eL}×${L} / ${i.eW}×${W}`],k=r.join();if(!m.has(k))m.set(k,[...r,0]);m.get(k)[6]++}return[...m.values()].map(([n,L,W,t,mat,e,q])=>[n,L,W,t,q,mat,e])}
 const HEAD=["Наименование","Длина","Ширина","Толщина","Кол-во","Материал","Кромка"];
 const download=(name,text,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)};
@@ -174,13 +174,32 @@ Object.assign(A,{select:["Выбрать / двигать",setTool("select")],or
 for(const[keys,min]of[["props rot mirror mirry mirrz move shape dup copy cut del group ungroup hide",1],["al ar at ab front back cx cz",2],["sx sy sz",3],["paste",0],["undo",0],["redo",0]])for(const k of keys.split(" ")){const[t,fn]=A[k];A[k]=[t,()=>{
   if(min&&chosen().length<min)return say(min===1?"Сначала выберите деталь":`Выберите минимум ${min} детали`);if(k==="paste"&&!clip.length)return say("Буфер пуст. Сначала скопируйте деталь (Ctrl+C)");
   if((k==="undo"&&!past.length)||(k==="redo"&&!future.length))return say("Отменять или повторять нечего");fn();if(!dlg.open)say("Готово: "+t)}]}
+async function excel(){if(!confirm("Заменить проект деталями из Excel «18-30-6 Самал»? (Ctrl+Z вернёт)"))return;const D=await(await fetch("samal.json")).json();
+  change(()=>{S.items=[];sel.clear();S.dims=[];let x=100,z=100,deep=0;const W=12000;
+    for(const[L,el,Wd,ew,t,q,code]of D){const mat={"001":"white","007":"bun","005":"dvp","458":"fw","071":"fg","133":"fb"}[code]||"white";
+      for(let n=0;n<q;n++){if(x+Wd>W-100){x=100;z+=350}S.items.push({id:S.next++,name:`Деталь ${L}×${Wd}`,mat,x,y:0,z,w:Wd,h:L,d:t,len:L,eL:el,eW:ew,rep:true,orient:"keep",angle:0,lock:false});x+=Wd+30}deep=z}
+    S.room={w:W,h:3000,d:deep+500}});VIEWS[0][1]();say(`Загружено деталей: ${S.items.length}. Размеры из Excel, расстановка рядами`)}
+const toward=(k,dir)=>()=>{const l=chosen().filter(i=>!i.lock),d={x:0,y:0,z:0,[k]:dir*1e6};const was=l.map(i=>i[k]);change(()=>shift(l,d,false));say(l.some((i,n)=>i[k]!==was[n])?"Передвинуто до упора":"Уже упирается в деталь или стену")};
+const turn=sign=>()=>{const l=chosen().filter(i=>!i.lock);const[x0,x1]=box3(l)("x"),[z0,z1]=box3(l)("z"),cx=(x0+x1)/2,cz=(z0+z1)/2;change(()=>l.forEach(i=>{const a=i.x+i.w/2-cx,b=i.z+i.d/2-cz;[i.w,i.d]=[i.d,i.w];i.x=Math.max(0,Math.round(cx-sign*b-i.w/2));i.z=Math.max(0,Math.round(cz+sign*a-i.d/2))}))};
+const top38=()=>{const l=chosen(),[x0,x1]=box3(l)("x"),[z0,z1]=box3(l)("z"),[,y1]=box3(l)("y");change(()=>{sel.clear();add("Столешница",[x1-x0,38,Math.max(600,z1-z0),"bun"],{x:x0,y:y1,z:z0})})};
+const view2=(k,v)=>()=>{Object.assign(mode,{wire:false,sketch:false,tex:false,color:true,[k]:v??true});draw();bars()};
+const axes=new THREE.AxesHelper(1500);axes.visible=false;scene.add(axes);
+const grain=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,128,128);for(let x=0;x<128;x+=3){g.fillStyle=`rgba(80,40,10,${.08+.25*Math.abs(Math.sin(x*1.7))})`;g.fillRect(x,0,1+x%2,128)}return new THREE.CanvasTexture(c)})();
+Object.assign(A,{excel:["Детали из Excel",excel],wire:["Каркас",view2("wire")],sketch:["Набросок",view2("sketch")],solid:["Цвет",view2("color")],tex:["Текстура",view2("tex")],
+  shade:["Затенение",toggle("flat")],ghost:["Контуры скрытого",toggle("ghost")],back2:["Фон",()=>{mode.bg=!mode.bg;gl.setClearColor(mode.bg?"#cfe0f0":"#fff");draw();bars()}],axis:["Координатная ось",()=>{axes.visible=mode.axis=!axes.visible;draw();bars()}],
+  zin:["Увеличить (Ctrl+PgUp)",()=>cam.zoom(.8)],zout:["Уменьшить (Ctrl+PgDn)",()=>cam.zoom(1.25)],print:["Печать",()=>{gl.render(scene,cam.camera);const w=open("");w.document.write(`<img style="width:100%" src="${gl.domElement.toDataURL()}" onload="print()">`)}],
+  snap:["Дистанция: не проходить сквозь детали",()=>{held.alt=!held.alt;bars();say(held.alt?"Дистанция выключена":"Дистанция включена")}]});
+for(const[k,t,fn]of[["mleft","Переместить влево",toward("x",-1)],["mright","Переместить вправо",toward("x",1)],["mdown","Переместить вниз",toward("y",-1)],["mup","Переместить вверх",toward("y",1)],["mback","Переместить назад",toward("z",-1)],["mfwd","Переместить вперёд",toward("z",1)],["ccw","Поворот 90° против часовой",turn(-1)],["cw","Поворот 90° по часовой",turn(1)],["cover","Накрыть столешницей",top38]])
+  A[k]=[t,()=>chosen().length?fn():say("Сначала выберите деталь")];
+Object.assign(IC,{excel:"M4 4h16v16H4zM4 10h16M4 15h16M10 4v16",wire:"M5 8h10v12H5zM9 4h10v12H9zM5 8l4-4M15 8l4-4M15 20l4-4M5 20l4-4",sketch:"M5 8l7-4 7 4v8l-7 4-7-4z",solid:"M4 8h12v12H4zM4 8l4-4h12v12l-4 4M16 8l4-4",tex:"M4 4h16v16H4zM8 4v16M12 4v16M16 4v16",shade:"M12 4a8 8 0 1 0 .1 0zM12 4v16M15 6v12",ghost:"M4 8h12v12H4zM8 4h2m3 0h2m3 0h2v2m0 3v2m0 3v2h-2",back2:"M4 5h16v14H4zM4 15l5-4 4 3 3-2 4 3",axis:"M5 19V4M5 19h15M5 19l9-9",zin:"M10 4a6 6 0 1 0 .1 0M15 15l5 5M7 10h6M10 7v6",zout:"M10 4a6 6 0 1 0 .1 0M15 15l5 5M7 10h6",print:"M7 9V4h10v5M5 9h14v8h-3v3H8v-3H5z",snap:"M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z",
+mleft:"M20 12H8m4-5-5 5 5 5M4 4v16",mright:"M4 12h12m-4-5 5 5-5 5M20 4v16",mup:"M12 20V8m-5 4 5-5 5 5M4 4h16",mdown:"M12 4v12m-5-4 5 5 5-5M4 20h16",mback:"M18 18 8 8m0 7V8h7M4 4h6",mfwd:"M6 6l10 10m0-7v7H9M14 20h6",ccw:"M6 9a7 7 0 1 1 0 6M6 4v5h5",cw:"M18 9a7 7 0 1 0 0 6M18 4v5h-5",cover:"M3 7h18v4H3zM6 11v9M18 11v9"});
 const ctx=$("#ctx");function menu(x,y){ctx.innerHTML="props copy dup rot mirror group ungroup hide del".split(" ").map(k=>`<button data-a="${k}">${A[k][0]}</button>`).join("");ctx.style.display="flex";ctx.style.left=Math.min(x,innerWidth-190)+"px";ctx.style.top=Math.min(y,innerHeight-300)+"px"}
 addEventListener("pointerdown",e=>{if(!ctx.contains(e.target))ctx.style.display="none"},true);addEventListener("click",()=>ctx.style.display="none");
 const btn=k=>`<button data-a="${k}" class="${mode[k]?"on":""}">${A[k][0]}</button>`;
 const icon=k=>`<button data-a="${k}" title="${A[k][0]}" aria-label="${A[k][0]}" class="${mode[k]||((k==="drop"&&dropping)||k===tool)?"on":""}"><svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg></button>`;
-function bars(){$("#tools").innerHTML=["new open save undo redo cut copy paste dup del props move shape replace rep send room sample","color edges xray names dims grid fit al ar at ab back front cx cz sx sy sz explode dimclear"].map(r=>`<div class="row">${r.split(" ").map(icon).join("")}</div>`).join("");
+function bars(){$("#tools").innerHTML=["new open save print undo redo cut copy paste dup del props move shape replace rep send room sample excel","wire sketch solid tex edges xray shade ghost names dims grid axis back2 fit zin zout snap","mleft mright mdown mup mback mfwd ccw cw cover al ar at ab back front cx cz sx sy sz explode dimclear"].map(r=>`<div class="row">${r.split(" ").map(icon).join("")}</div>`).join("");
   $("#left").innerHTML="select orbit pan ruler dim add drop rot mirror mirry mirrz group ungroup hide show".split(" ").map(icon).join("")}
-$("#menus").innerHTML=[["Файл","new open save"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","color edges xray dims grid fit hide show"],["Элемент","props rot al ar at ab"],["Инструменты","ruler dim dimclear move shape replace explode rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
+$("#menus").innerHTML=[["Файл","new open save print excel"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","wire sketch solid tex edges xray shade ghost names dims grid axis back2 fit zin zout hide show"],["Элемент","add shape cover ccw cw rot move mirror explode mleft mright mdown mup mback mfwd al ar at ab back front cx cz sx sy sz snap props"],["Инструменты","ruler dim dimclear move shape replace explode rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
 const VIEWS=[["Перспектива",()=>{cam.ortho=false;cam.yaw=.2;cam.pitch=.3;cam.extents(new THREE.Box3(new THREE.Vector3(),new THREE.Vector3(S.room.w,S.room.h,S.room.d)));cam.zoom(.75)}],["Аксонометрия",look("iso",true)],["Сверху",look("top",true)],["Спереди",look("front",true)],["Справа",look("right",true)],["Сзади",look("back",true)],["Слева",look("left",true)]];
 $("#tabs").innerHTML=VIEWS.map(([t],n)=>`<button data-v="${n}">${t}</button>`).join("");
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;document.querySelectorAll("#menus details[open]").forEach(x=>{if(!e.target.closest("summary"))x.open=false});if(!d)return;
@@ -240,7 +259,8 @@ addEventListener("keydown",e=>{if(dlg.open)return;
   if(e.code==="Escape"){tool="select";dropping=false;brush=null;measure=[];bars();sel.clear();return draw()}
   const mv={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["y",1],ArrowDown:["y",-1],PageUp:["z",-1],PageDown:["z",1]}[e.code],list=chosen().filter(i=>!i.lock);
   if(mv&&list.length){e.preventDefault();return change(()=>shift(list,{x:0,y:0,z:0,[mv[0]]:mv[1]*(e.shiftKey?10:1)},e.altKey))}
-  const c2=e.ctrlKey||e.metaKey,extra=c2?{KeyA:"all",KeyX:"cut",KeyC:"copy",KeyV:"paste",KeyG:e.shiftKey?"ungroup":"group"}[e.code]:0;if(extra){e.preventDefault();return A[extra][1]()}const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
+  const c2=e.ctrlKey||e.metaKey,hot=e.code==="Insert"?"add":c2&&e.shiftKey&&e.code==="KeyC"?"fit":c2?{KeyQ:"shape",KeyR:"rot",KeyM:"move",KeyL:"mirror",BracketLeft:"ccw",BracketRight:"cw",PageUp:"zin",PageDown:"zout"}[e.code]:0;if(hot){e.preventDefault();return A[hot][1]()}
+  const extra=c2?{KeyA:"all",KeyX:"cut",KeyC:"copy",KeyV:"paste",KeyG:e.shiftKey?"ungroup":"group"}[e.code]:0;if(extra){e.preventDefault();return A[extra][1]()}const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
 new ResizeObserver(()=>{gl.setSize(view.clientWidth,view.clientHeight,false);cam.resize(view.clientWidth,view.clientHeight)}).observe(view);
 bars();draw();VIEWS[0][1]();
 </script></body></html>

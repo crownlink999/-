@@ -726,7 +726,7 @@ function applyCloud(docs){const next={};let st=null,pr=null;
   ()=>{clearTimeout(slow);col=null;offline("Облако недоступно, сохраняется на этом устройстве.")});
 })();
 </script>
-<script>{const s=localStorage.getItem("pro100_send");if(s){const b=document.createElement("button");b.textContent="Принять детали из PRO100";b.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99;padding:14px";
+<script>{const s=localStorage.getItem("pro100_send");if(s){const b=document.createElement("button");b.textContent="Принять детали из PRO100";b.style.cssText="position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:99;padding:12px 16px;background:#155e8b;color:#fff;box-shadow:0 2px 10px #0005";
 b.onclick=()=>{if(!loaded)return alert("Подождите, проект ещё загружается");cabs.pro100={...NEWCAB(),name:"Из PRO100",raw:true,extra:JSON.parse(s)};save("pro100");localStorage.removeItem("pro100_send");b.remove();render()};document.body.append(b)}}</script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{})
 /* обновить страницу (сначала дожидаемся сохранения) и повернуть экран боком */
