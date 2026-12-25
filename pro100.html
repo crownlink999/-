@@ -21,6 +21,8 @@ aside{width:250px}#tools,#left{background:#f0f0f0}#tools{display:block}.row{disp
 .grp{display:flex;flex-wrap:wrap;gap:1px;border:1px solid #c4c4c4;border-radius:4px;padding:1px;background:linear-gradient(#fbfbfb,#e9e9e9)}#left .grp,#rdock .grp{flex-direction:column;flex-wrap:nowrap;align-items:center}
 .grip{font-style:normal;color:#999;cursor:move;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;min-width:12px}button.on{background:#cce4f7!important;border-color:#3c8fd0!important}
 body.docking{cursor:grabbing}body.docking #tools,body.docking #left,body.docking #rdock{outline:2px dashed #1457b8;outline-offset:-2px;background:#e3efff}body.docking #rdock{min-width:44px}
+#tip{position:fixed;display:none;z-index:40;pointer-events:none;background:#222;color:#fff;font-size:15px;padding:6px 10px;border-radius:5px;white-space:nowrap}
+#dist{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:none;z-index:6;gap:6px;align-items:center;background:#fff;color:#111;border:1px solid #3c8fd0;border-radius:6px;padding:5px 8px;box-shadow:0 2px 10px #0004;white-space:nowrap}#dist input{width:80px;font-size:16px;padding:3px}
 </style></head><body>
 <div class="bar"><b style="color:#1457b8">PRO100 β</b><button onclick="location.href='index.html'">← Шкафы и раскрой</button><span id="menus" class="bar" style="border:0"></span></div>
 <div class="bar" id="tools"></div>
@@ -60,11 +62,11 @@ function render(){if(!cam)return;gizmo.traverse(o=>{o.geometry?.dispose();o.mate
     if(i.x)dim(V(0,c.y,c.z),V(i.x,c.y,c.z));if(i.y)dim(V(c.x,0,c.z),V(c.x,i.y,c.z));if(i.z)dim(V(c.x,c.y,0),V(c.x,c.y,i.z));
     for(const[k,z,p,q]of[["x","w","y","z"],["y","h","x","z"]]){const u={x:"w",y:"h",z:"d"},end=i[k]+i[z],near=Math.min(...S.items.filter(o=>o!==i&&!o.off&&o[k]>end&&[p,q].every(t=>o[t]<i[t]+i[u[t]]&&i[t]<o[t]+o[u[t]])).map(o=>o[k]));
       if(near<1e9){const a=c.clone(),b=c.clone();a[k]=end;b[k]=near;dim(a,b,"#0a7a30")}}
-    if(!i.lock)for(const[k,z]of[["x","w"],["y","h"],["z","d"]])for(const side of[-1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(cam.distance*.007),new THREE.MeshBasicMaterial({color:"#ff8a00",depthTest:false}));m.position.copy(c);m.position[k]+=side*i[z]/2;m.renderOrder=9;m.userData={id:i.id,k,z,side};gizmo.add(m)}}
+    if(!i.lock)for(const[k,z]of[["x","w"],["y","h"],["z","d"]])for(const side of[-1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(cam.distance*.0045),new THREE.MeshBasicMaterial({color:"#ff8a00",depthTest:false}));m.position.copy(c);m.position[k]+=side*i[z]/2;m.renderOrder=9;m.userData={id:i.id,k,z,side};gizmo.add(m)}}
   if(l.length&&!boom&&tool==="select"&&l.every(i=>!i.lock)){const lo=V(1e9,1e9,1e9),hi=V(-1e9,-1e9,-1e9);for(const i of l){lo.min(V(i.x,i.y,i.z));hi.max(V(i.x+i.w,i.y+i.h,i.z+i.d))}
-    const c=lo.clone().add(hi).multiplyScalar(.5),n=cam.distance*.075;for(const[k,color]of[["x","#e02b2b"],["y","#1f9d3a"],["z","#1b62d6"]]){const u=V(+(k==="x"),+(k==="y"),+(k==="z")),from=c.clone();from[k]=hi[k]+n*.3;
+    const c=lo.clone().add(hi).multiplyScalar(.5),n=cam.distance*.075;for(const[k,color]of[["x","#e02b2b"],["y","#1f9d3a"],["z","#1b62d6"]]){const u=V(+(k==="x"),+(k==="y"),+(k==="z")),from=c.clone();if(Math.abs(cam.basis().dir.dot(u))>.96)continue;from[k]=hi[k]+n*.3;
       const part=(geo,at,show=true)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,depthTest:false,transparent:true,opacity:show?1:0}));m.renderOrder=10;m.position.copy(from).addScaledVector(u,at);m.quaternion.setFromUnitVectors(V(0,1,0),u);m.userData={move:k};gizmo.add(m)};
-      part(new THREE.CylinderGeometry(n*.045,n*.045,n*.7,8),n*.35);part(new THREE.ConeGeometry(n*.16,n*.34,14),n*.85);part(new THREE.CylinderGeometry(n*.22,n*.22,n*1.1,8),n*.55,false)}}
+      part(new THREE.CylinderGeometry(n*.012,n*.012,n*.74,6),n*.37);part(new THREE.ConeGeometry(n*.05,n*.24,12),n*.86);part(new THREE.CylinderGeometry(n*.16,n*.16,n*1.1,8),n*.55,false)}}
   gl.render(scene,cam.camera)}
 function shape(i){const c=i.cr;if(!c?.r)return new THREE.BoxGeometry(i.w,i.h,i.d);
   const D=[i.w,i.h,i.d],t=D.indexOf(Math.min(...D)),[u,v]=[0,1,2].filter(n=>n!==t),U=D[u]/2,W=D[v]/2,r=Math.min(c.r,U,W),p=new THREE.Shape();
@@ -246,7 +248,7 @@ c.oncontextmenu=e=>e.preventDefault();
 const box=$("#box"),fingers=new Map();let pinch=null;
 const two=()=>{const[a,b]=[...fingers.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
 const scr=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(cam.camera),r=c.getBoundingClientRect();return[(p.x+1)/2*r.width+r.left,(1-p.y)/2*r.height+r.top]};
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);$("#dist")&&($("#dist").style.display="none");
   if(e.pointerType==="touch"){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){if(drag?.moved){S=JSON.parse(drag.before);draw()}drag=null;box.style.display="none";pinch=two();return}}
   if(e.button===0&&tool==="select"&&!dropping){const h=cast(e).intersectObjects(gizmo.children.filter(o=>o.isMesh),false)[0];if(h?.object.userData.move){drag={arrow:h.object.userData.move,from:h.point.clone(),start:chosen().map(i=>({...i})),before:snap(),x0:e.clientX,y0:e.clientY};return}if(h){const u=h.object.userData,i=S.items.find(n=>n.id===u.id);drag={handle:u,from:h.object.position.clone(),start:{...i},before:snap(),x0:e.clientX,y0:e.clientY};return}}
   if(e.button===0&&(tool==="orbit"||tool==="pan")){drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,button:tool==="pan"?2:0,nav:true};return}
@@ -287,8 +289,29 @@ c.onpointerup=c.onpointercancel=e=>{fingers.delete(e.pointerId);if(pinch){if(!fi
       if(cross?Math.max(...X)>=l&&Math.min(...X)<=r&&Math.max(...Y)>=t&&Math.min(...Y)<=b:Math.min(...X)>=l&&Math.max(...X)<=r&&Math.min(...Y)>=t&&Math.max(...Y)<=b)sel.add(i.id)}draw()}
   if(drag?.button===2&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){const h=cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0];if(h){const id=h.object.userData.id;if(!sel.has(id)){sel=new Set(withGroup([id]));draw()}menu(e.clientX,e.clientY)}}
   if(drag&&!drag.handle&&!drag.arrow&&!drag.nav&&!drag.hit&&!drag.box&&drag.button===0&&sel.size&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<5){sel.clear();draw()}
-  if(drag?.moved){past.push(drag.before);future=[];store()}drag=null};
+  if(drag?.moved){past.push(drag.before);future=[];store();if(!drag.handle&&!drag.nav&&!drag.box){const f=$("#dist");if(f)f.dataset.from=drag.before}}drag=null};
 c.ondblclick=()=>props();
+const tip=document.createElement("div");tip.id="tip";document.body.append(tip);
+addEventListener("pointerover",e=>{const b=e.target.closest?.("button,.grip");if(b?.title){b.dataset.tip=b.title;b.removeAttribute("title")}if(!b?.dataset.tip||e.pointerType==="touch")return tip.style.display="none";
+  tip.textContent=b.dataset.tip;tip.style.display="block";const r=b.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(r.left,innerWidth-tip.offsetWidth-4))+"px";tip.style.top=(r.bottom+44>innerHeight?r.top-38:r.bottom+6)+"px"});
+addEventListener("pointerdown",()=>tip.style.display="none",true);
+let tap={t:0};
+c.addEventListener("pointerdown",e=>{tap.x=e.clientX;tap.y=e.clientY});
+c.addEventListener("pointerup",e=>{if(tool!=="select"||dropping||e.button!==0||Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)return;const h=cast(e).intersectObjects(world.children.filter(o=>o.isMesh),false)[0],id=h?.object.userData.id,now=performance.now();
+  if(id&&id===tap.id&&now-tap.t<400){if(!sel.has(id))sel=new Set(withGroup([id]));tap.t=0;draw();props();return}tap.id=id;tap.t=now});
+const dist=document.createElement("form");dist.id="dist";dist.innerHTML='<span></span><input inputmode="numeric" autocomplete="off"> мм <button>OK</button><button type="button">✕</button>';view.append(dist);
+dist.onpointerdown=e=>e.stopPropagation();const inp=dist.querySelector("input");let last=null;
+const closeDist=()=>{last=null;dist.style.display="none";inp.blur()};dist.lastElementChild.onclick=closeDist;
+const measureMove=before=>{const i=chosen().find(i=>!i.lock),o=i&&JSON.parse(before).items.find(n=>n.id===i.id);if(!o)return null;const d={x:i.x-o.x,y:i.y-o.y,z:i.z-o.z},k=Object.keys(d).sort((a,b)=>Math.abs(d[b])-Math.abs(d[a]))[0];return d[k]?{before,d,k,ids:[...sel].join()}:null};
+function showDist(m){last=m;if(!m)return;const{d,k}=m;dist.style.display="flex";dist.firstChild.textContent={x:["Влево","Вправо"],y:["Вниз","Вверх"],z:["Назад","Вперёд"]}[k][d[k]>0?1:0];inp.value=Math.abs(d[k])}
+dist.onsubmit=e=>{e.preventDefault();const v=Math.abs(parseFloat(inp.value.replace(",",".")));if(!last||!isFinite(v))return;if(last.ids!==[...sel].join())return closeDist();
+  const{before,d,k}=last,top=past.at(-1)===before;S=JSON.parse(before);if(!top)past.push(before);future=[];shift(chosen().filter(i=>!i.lock),{...d,[k]:Math.sign(d[k])*v},false);store();drag=null;draw();
+  const i=chosen()[0],real=Math.abs(Math.round(i[k]-JSON.parse(before).items.find(n=>n.id===i.id)[k]));say(real<Math.round(v)?`Упор: получилось только ${real} мм`:`Сдвинуто ровно на ${real} мм`);closeDist()};
+/* цифры во время перетаскивания или сразу после него */
+addEventListener("keydown",e=>{const live=drag?.moved&&!drag.handle&&!drag.nav&&!drag.box&&(drag.arrow||drag.hit);
+  if(e.key==="Escape"&&last){closeDist();return}if(e.target===inp){e.stopPropagation();return}if(dlg.open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!/^\d$/.test(e.key)||!(live||last))return;
+  e.preventDefault();e.stopPropagation();if(live)showDist(measureMove(drag.before));if(!last)return;inp.value=e.key;inp.focus()},true);
+c.addEventListener("pointerup",()=>setTimeout(()=>{if(drag===null&&dist.dataset.from&&past.at(-1)===dist.dataset.from)showDist(measureMove(dist.dataset.from));else if(!last)dist.style.display="none";delete dist.dataset.from}));
 c.addEventListener("wheel",e=>{e.preventDefault();cam.zoom(e.deltaY>0?1.12:.89,ndc(e))},{passive:false});
 document.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>b.classList.toggle("on",held[b.dataset.mod]=!held[b.dataset.mod]));
 addEventListener("keydown",e=>{if(dlg.open)return;
