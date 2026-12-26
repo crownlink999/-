@@ -61,9 +61,20 @@ const MAT={white:["ЛДСП белый","#f4f4f2"],bun:["ЛДСП Бунратт
 const PRE={"Щит":[800,800,18,"white"],"Боковина":[16,720,560,"white"],"Полка":[568,16,540,"white"],"Фасад":[597,716,16,"fw"],"Задняя стенка ДВП":[600,720,3,"dvp"],"Столешница":[1200,38,600,"bun"]};
 let S={room:{w:8000,h:2700,d:3000},items:[],next:1};try{S=JSON.parse(localStorage.pro100)}catch{}
 let sel=new Set(),past=[],future=[],mode={color:true,edges:true,grid:true,dims:false,xray:false};
-const snap=()=>JSON.stringify(S),store=()=>{try{localStorage.pro100=snap()}catch{}};
+const snap=()=>JSON.stringify(S),store=()=>{try{localStorage.pro100=snap();localStorage.pro100_ts=Date.now()}catch{}push()};
 const change=fn=>{past.push(snap());future=[];fn();store();draw()};
 const travel=(a,b)=>{if(!a.length)return;b.push(snap());S=JSON.parse(a.pop());store();draw()};
+let cloud=null,auth=null,cloudTimer,cloudNote="Облако ещё подключается. Нажмите «Сохранить» ещё раз.";
+function push(now){if(!cloud)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{try{await cloud.set({j:snap(),ts:+localStorage.pro100_ts||Date.now()});tell("Сохранено в облаке")}catch(e){tell("Не сохранилось в облако: "+(e.code||"нет сети")+". Копия есть на этом устройстве")}},now?0:1500)}
+const tell=m=>{const e=document.querySelector("#status");e.textContent=m;e.style.background="#ffe08a"};
+function cloudSave(){if(cloud){localStorage.pro100_ts=Date.now();return push(true)}if(!auth)return tell(cloudNote);auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>tell("Вход не получился: "+e.code))}
+async function cloudStart(){try{if(!window.firebase)for(const n of["app","auth","firestore"])await new Promise((ok,no)=>{const x=document.createElement("script");x.src=`https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`;x.onload=ok;x.onerror=no;document.head.append(x)});
+  firebase.initializeApp({apiKey:"AIzaSyAP6mch5Pynl-0XJodzrl3ZdXdanW4g-fQ",authDomain:"mebel-42447.firebaseapp.com",projectId:"mebel-42447",storageBucket:"mebel-42447.firebasestorage.app",messagingSenderId:"424397648932",appId:"1:424397648932:web:07e56ffe0b3813c58254b1"});auth=firebase.auth()}catch{cloudNote="Облако не загрузилось, проект сохраняется только на этом устройстве";return}
+  let stop=null;auth.onAuthStateChanged(u=>{stop?.();cloud=null;if(!u)return tell("Чтобы проект был на всех устройствах, нажмите «Сохранить» и войдите через Google");
+    const ref=firebase.firestore().doc(`users/${u.uid}/data/p100_project`);
+    stop=ref.onSnapshot(d=>{if(d.metadata.hasPendingWrites||(!d.exists&&d.metadata.fromCache))return;cloud=ref;const v=d.data();
+      if(!v){if(S.items.length)push();return}if(v.j===snap())return tell("Проект совпадает с облаком");
+      if(v.ts>(+localStorage.pro100_ts||0)){past.push(snap());S=JSON.parse(v.j);sel.clear();try{localStorage.pro100=v.j;localStorage.pro100_ts=v.ts}catch{}draw();tell("Загружен проект из облака. Отмена (Ctrl+Z) вернёт прежний")}else push()},e=>tell("Нет доступа к облаку: "+e.code))})}
 const chosen=()=>S.items.filter(i=>sel.has(i.id));
 // сцена
 const view=$("#view"),gl=new THREE.WebGLRenderer({antialias:true}),scene=new THREE.Scene(),world=new THREE.Group();
@@ -241,7 +252,7 @@ function sample(){if(!confirm("Заменить проект примером п
   for(let n=0;n<8;n++){M(8100+n*450,0,450,850);M(8100+n*450,1400,450,900,350)}P("Торцевая панель",11700,0,0,250,2300,700,"white")});VIEWS[3][1]()}
 const A={shkaf:["Шкаф прихожей (по фото)",shkaf],spalnya:["Шкаф спальни (по фото)",spalnya],doors:["Фасады: скрыть / показать",doors],send:["→ В раскрой",send],sample:["Пример по фото",sample],
   group:["Группировать",()=>{if(chosen().length<2)return alert("Выберите минимум 2 детали");change(()=>{const g=S.next++;chosen().forEach(i=>{if(!i.lock)i.g=g})})}],ungroup:["Разгруппировать",()=>edit(i=>i.g=0)],hide:["Скрыть",()=>sel.size&&change(()=>{chosen().forEach(i=>i.off=true);sel.clear()})],show:["Показать скрытые",()=>change(()=>S.items.forEach(i=>i.off=false))],
-  all:["Выбрать всё",()=>{sel=new Set(S.items.filter(i=>!i.off).map(i=>i.id));draw()}],copy:["Копировать",()=>clip=chosen().map(i=>({...i}))],paste:["Вставить",paste],drawer:["Панель",()=>$("#side").classList.toggle("open")],new:["Новый",()=>confirm("Очистить проект?")&&change(()=>{S.items=[];sel.clear()})],open:["Открыть",()=>$("#file").click()],save:["Сохранить",()=>download("proekt.pro100.json",snap(),"application/json")],
+  all:["Выбрать всё",()=>{sel=new Set(S.items.filter(i=>!i.off).map(i=>i.id));draw()}],copy:["Копировать",()=>clip=chosen().map(i=>({...i}))],paste:["Вставить",paste],drawer:["Панель",()=>$("#side").classList.toggle("open")],new:["Новый",()=>confirm("Очистить проект?")&&change(()=>{S.items=[];sel.clear()})],open:["Открыть",()=>$("#file").click()],save:["Сохранить в облако",()=>cloudSave()],file:["Скачать файл",()=>download("proekt.pro100.json",snap(),"application/json")],
   undo:["↶",()=>travel(past,future)],redo:["↷",()=>travel(future,past)],dup:["Дублировать",()=>sel.size&&change(()=>{const l=chosen(),G=new Map;sel.clear();l.forEach(i=>{if(i.g&&!G.has(i.g))G.set(i.g,S.next++);add(i.name,[i.w,i.h,i.d,i.mat],{...i,id:S.next++,g:G.get(i.g)??0,x:i.x+i.w,lock:false})})})],
   del:["Удалить",()=>sel.size&&change(()=>{S.items=S.items.filter(i=>!sel.has(i.id)||i.lock);sel.clear()})],rot:["Вращать 90°",()=>edit(swapWD)],props:["Свойства",props],rep:["Σ Отчёт",report],
   room:["Помещение",roomProps],
@@ -351,7 +362,7 @@ addEventListener("pointercancel",()=>{moving=null;document.body.classList.remove
 addEventListener("pointerup",e=>{if(!moving)return;const at=document.elementFromPoint(e.clientX,e.clientY),to=at?.closest("#tools,#left,#rdock"),before=at?.closest(".grp")?.dataset.g,g=moving;moving=null;document.body.classList.remove("docking");if(!to||before===g)return;
   dock=Object.fromEntries(Object.keys(BASE).map(k=>[k,(dock[k]??[]).filter(x=>x!==g)]));const n=dock[to.id].indexOf(before);dock[to.id].splice(n<0?dock[to.id].length:n,0,g);try{localStorage.pro100dock=JSON.stringify(dock)}catch{}bars()});
 addEventListener("dblclick",e=>{if(e.target.closest(".grip")){dock=BASE;delete localStorage.pro100dock;bars()}});
-$("#menus").innerHTML=[["Файл","new open save print shkaf spalnya excel"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","wire sketch solid tex edges xray shade ghost names dims grid axis back2 fit zin zout doors hide show"],["Элемент","add shape cover ccw cw rot move mirror explode mleft mright mdown mup mback mfwd al ar at ab back front cx cz sx sy sz snap props"],["Инструменты","ruler dim dimclear move shape replace explode rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
+$("#menus").innerHTML=[["Файл","file new open save print shkaf spalnya excel"],["Правка","undo redo copy paste dup del all group ungroup"],["Вид","wire sketch solid tex edges xray shade ghost names dims grid axis back2 fit zin zout doors hide show"],["Элемент","add shape cover ccw cw rot move mirror explode mleft mright mdown mup mback mfwd al ar at ab back front cx cz sx sy sz snap props"],["Инструменты","ruler dim dimclear move shape replace explode rep send room sample"]].map(([t,l])=>`<details><summary>${t}</summary><div>${l.split(" ").map(btn).join("")}</div></details>`).join("");
 const VIEWS=[["Перспектива",()=>{cam.ortho=false;cam.yaw=.2;cam.pitch=.3;cam.extents(new THREE.Box3(new THREE.Vector3(),new THREE.Vector3(S.room.w,S.room.h,S.room.d)));cam.zoom(.75)}],["Аксонометрия",look("iso",true)],["Сверху",look("top",true)],["Спереди",look("front",true)],["Справа",look("right",true)],["Сзади",look("back",true)],["Слева",look("left",true)]];
 $("#tabs").innerHTML=VIEWS.map(([t],n)=>`<button data-v="${n}">${t}</button>`).join("");
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;document.querySelectorAll("#menus details[open]").forEach(x=>{if(!e.target.closest("summary"))x.open=false});if(!d)return;
@@ -444,7 +455,7 @@ addEventListener("keydown",e=>{if(dlg.open)return;
   const c2=e.ctrlKey||e.metaKey,hot=e.code==="Insert"?"add":c2&&e.shiftKey&&e.code==="KeyC"?"fit":c2?{KeyQ:"shape",KeyR:"rot",KeyM:"move",KeyL:"mirror",BracketLeft:"ccw",BracketRight:"cw",PageUp:"zin",PageDown:"zout"}[e.code]:0;if(hot){e.preventDefault();return A[hot][1]()}
   const extra=c2?{KeyA:"all",KeyX:"cut",KeyC:"copy",KeyV:"paste",KeyG:e.shiftKey?"ungroup":"group"}[e.code]:0;if(extra){e.preventDefault();return A[extra][1]()}const k=(e.ctrlKey?"^":"")+e.code,a={Delete:"del","^KeyZ":"undo","^KeyY":"redo","^KeyD":"dup",KeyR:"rot",Enter:"props"}[k];if(a){e.preventDefault();A[a][1]()}});
 new ResizeObserver(()=>{gl.setSize(view.clientWidth,view.clientHeight,false);cam.resize(view.clientWidth,view.clientHeight)}).observe(view);
-bars();draw();VIEWS[0][1]();
+bars();draw();cloudStart();VIEWS[0][1]();
 </script><script>{const b=document.getElementById("land");b.onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return}await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")}catch{if(document.fullscreenElement)await document.exitFullscreen();alert("Этот телефон не даёт повернуть экран кнопкой. Включите автоповорот и поверните телефон боком.")}};
 document.addEventListener("fullscreenchange",()=>b.textContent=document.fullscreenElement?"⤢ Обычный":"⤢ Альбом")}</script>
 </body></html>
