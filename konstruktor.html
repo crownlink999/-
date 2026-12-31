@@ -60,7 +60,7 @@ function layout(){const end={},wallA=S.room.w,talls=S.mods.filter(m=>m.r==="tall
 // детали корпуса: [название,x,y,z,ширина,высота,глубина,тип: b корпус, f фасад, k задняя стенка]
 function parts({m,y}){const x=0,t=S.t,{w,h,d}=m,i=w-2*t,P=[],add=(...a)=>P.push({n:a[0],x:x+a[1],y:y+a[2],z:a[3],w:a[4],h:a[5],d:a[6],k:a[7],g:a[8]});
   if(m.type==="empty")return P;if(m.type==="fridge"){add("Холодильник",3,0,0,w-6,h,d,"o");return P}if(m.type==="lcorner"){const B=w-d-t;add("Боковина",w-t,0,0,t,h,d,"b");add("Боковина",0,0,w-t,d,h,t,"b");add("Задняя стенка",0,0,-3,w-4,h-4,3,"k");add("Задняя стенка",-3,0,0,3,h-4,w-4,"k");
-    for(const[n,yy]of[["Дно",0],["Крышка",h-t]]){add(n,0,yy,0,w-t,t,d,"b");add(n+" (часть 2)",0,yy,d,d,t,B,"b")}add("Полка",0,h/2,3,w-t,t,d-20,"b");add("Полка (часть 2)",0,h/2,d,d-20,t,w-d+4,"b");
+    for(const[n,yy]of[["Дно",0],["Крышка",h-t]]){if(m.r==="low"&&n==="Крышка"){for(const z of[0,d-100]){add("Планка",0,yy,z,w-t,t,100,"b");add("Планка (часть 2)",z,yy,d,100,t,B,"b")}}else{add(n,0,yy,0,w-t,t,d,"b");add(n+" (часть 2)",0,yy,d,d,t,B,"b")}}add("Полка",0,h/2,3,w-t,t,d-20,"b");add("Полка (часть 2)",0,h/2,d,d-20,t,w-d+4,"b");
     add("Фасад",d+t+2,2,d,w-d-4,h-4,t,"f","r9");add("Фасад угловой",d,2,d+t+3,t,h-4,w-d-t-5,"f");return P}
   add("Боковина",0,0,0,t,h,d,"b");add("Боковина",w-t,0,0,t,h,d,"b");add("Дно",t,0,0,i,t,d,"b");
   if(m.r==="low"){add("Связка",t,h-t,0,i,t,100,"b");add("Связка",t,h-t,d-100,i,t,100,"b")}else add("Крышка",t,h-t,0,i,t,d,"b");
